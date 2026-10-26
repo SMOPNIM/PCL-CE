@@ -3064,7 +3064,6 @@
 
     <sys:String x:Key="Setup.Ui.Basic.AdvancedMaterial">Advanced material</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.AdvancedMaterial.ToolTip">When enabled, blur effects will be applied to some transparent areas, such as cards.&#xA;Note that this feature consumes significant GPU resources and may cause lag!</sys:String>
-    <sys:String x:Key="Setup.Ui.Basic.BlueHint">Blue, blue, and more blue! Want to escape from the blue dilemma? Use the official snapshot build!</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.BlurMethod">Blur method</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.BlurMethod.Box">Box blur</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.BlurMethod.Box.ToolTip">Uses linear average sampling over a small area around each pixel, which is faster but may produce color blocks.&#xA;This blur may lose detail information but has better performance. It can be used on devices with poor performance.</sys:String>
@@ -3075,7 +3074,6 @@
     <sys:String x:Key="Setup.Ui.Basic.BlurRadius.ToolTip">Sets the sampling radius of the blur effect. Larger values produce stronger blur.</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.BlurSamplingRate">Sampling rate</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.BlurSamplingRate.ToolTip">Sets the sampling rate of the blur effect. Higher values produce finer blur.&#xA;If your device has poor performance, try lowering this value for better performance.</sys:String>
-    <sys:String x:Key="Setup.Ui.Basic.GetSnapshot">Get official snapshot build</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.LockWindow">Lock launcher size</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.Opacity">Opacity</sys:String>
     <sys:String x:Key="Setup.Ui.Basic.Opacity2">Opacity</sys:String>
@@ -3214,15 +3212,17 @@
     <sys:String x:Key="Setup.Ui.Theme.FollowSystem">Follow system</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.Light">Light</sys:String>
     <sys:String x:Key="Setup.Ui.Theme.LightColor">Light theme color</sys:String>
-    <sys:String x:Key="Setup.Ui.Theme.Title">Theme</sys:String>
+    <sys:String x:Key="Setup.Ui.Theme.Mode">Color mode</sys:String>
+    <sys:String x:Key="Setup.Ui.Theme.System">Theme system</sys:String>
+    <sys:String x:Key="Setup.Ui.Theme.System.CE">PCL-CE</sys:String>
+    <sys:String x:Key="Setup.Ui.Theme.System.Classic">PCL original</sys:String>
 
     <!-- Setup.Ui.ClassicTheme -->
 
-    <sys:String x:Key="Setup.Ui.ClassicTheme.Title">Classic themes</sys:String>
-    <sys:String x:Key="Setup.Ui.ClassicTheme.Use">Use classic themes</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.LightHint">Classic themes are light-only. Enabling them temporarily switches the launcher to light mode without changing your dark mode setting; your original color mode is restored when you turn them off.</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Row.Theme">Themes</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Row.Hidden">Hidden themes</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Row.BigHidden">Big·Hidden Themes</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.0">LTCat Blue</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.1">Sweet Lime Cyan</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.2">Grass Green</sys:String>
@@ -3238,7 +3238,12 @@
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.12">Comical Color</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.13">Lucky Color</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Name.14">Custom</sys:String>
-    <sys:String x:Key="Setup.Ui.ClassicTheme.Name.42">Starry Blue</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Name.42">42</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Name.43">Blinding White</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Name.44">True Comical Color</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.42">Starry Blue</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.43">So bright that you can barely see any color</sys:String>
+    <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.44">Colors change randomly on every refresh. Mind the flashing.</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.5">Grey is a lie</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.6">The joy of 99 reunions</sys:String>
     <sys:String x:Key="Setup.Ui.ClassicTheme.Tooltip.7">072 101 108 112 032 068 101 118 032 048 046 052 046 052</sys:String>
