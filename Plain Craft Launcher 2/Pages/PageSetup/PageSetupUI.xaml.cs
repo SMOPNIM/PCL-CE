@@ -88,10 +88,12 @@ public partial class PageSetupUI
     private void ClassicThemeSyncSelection()
     {
         var themeId = Config.Preference.Theme.ThemeSelected;
+        var radio = _classicThemeRadios.GetValueOrDefault(themeId);
+
         _suppressClassicThemeUi = true;
         try
         {
-            if (_classicThemeRadios.TryGetValue(themeId, out var radio))
+            if (radio is not null)
             {
                 radio.Checked = true;
             }
@@ -109,8 +111,7 @@ public partial class PageSetupUI
     private void ClassicThemeSyncState()
     {
         var theme = Config.Preference.Theme;
-        var classicEnabled = theme.UseClassicTheme ||
-                             theme.ThemeSelected == PclThemeCatalog.StarryBlueThemeId;
+        var classicEnabled = ThemeService.IsClassicThemeConfigured;
 
         _suppressClassicThemeUi = true;
         try
@@ -133,15 +134,15 @@ public partial class PageSetupUI
         if (_suppressClassicThemeUi) return;
 
         var theme = Config.Preference.Theme;
+        // 选择经典主题时自动切回经典模式
         if (theme.ThemeSelected != themeId)
-        {
             theme.ThemeSelected = themeId;
+        if (theme.UseCeTheme)
+            theme.UseCeTheme = false;
 
-            // 点击经典主题时自动启用经典模式，避免选中后看不到任何变化。
-            // 42 号主题由 ThemeService 强制启用经典模式，无需写入配置。
-            if (!theme.UseClassicTheme && themeId != PclThemeCatalog.StarryBlueThemeId)
-                theme.UseClassicTheme = true;
-        }
+        // 兼容旧版本写入的模式开关
+        if (theme.UseClassicTheme)
+            theme.UseClassicTheme = false;
 
         ClassicThemeSyncState();
     }
@@ -154,14 +155,24 @@ public partial class PageSetupUI
         var enabled = ComboThemeSystem.SelectedIndex == ThemeSystemClassic;
         var theme = Config.Preference.Theme;
 
-        // 42 号主题会强制经典模式，切回 CE 前先退回默认主题
-        if (!enabled && theme.ThemeSelected == PclThemeCatalog.StarryBlueThemeId)
-        {
+        // 兼容旧版本写入的模式开关
+        if (theme.UseClassicTheme)
+            theme.UseClassicTheme = false;
+
+        // UiLauncherTheme 必须始终保存为原版可识别的主题 ID，不能在配置中写入 CE 专用标记
+        if (PclThemeCatalog.GetById(theme.ThemeSelected) is null)
             theme.ThemeSelected = 0;
-            ClassicThemeSyncSelection();
+
+        if (enabled)
+        {
+            theme.UseCeTheme = false;
+        }
+        else
+        {
+            // 使用独立的 CE 模式开关，保留 UiLauncherTheme，方便与原版 PCL 共用配置
+            theme.UseCeTheme = true;
         }
 
-        theme.UseClassicTheme = enabled;
         ClassicThemeSyncSelection();
         ClassicThemeSyncState();
     }

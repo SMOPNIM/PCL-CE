@@ -64,7 +64,11 @@ public sealed partial class ThemeService
 
     [RegisterConfigEvent]
     public static ConfigEventRegistry OnClassicThemeEnabledConfigChanged => new(
-        scope: Config.Preference.Theme.UseClassicThemeConfig,
+        scope:
+        [
+            Config.Preference.Theme.UseClassicThemeConfig,
+            Config.Preference.Theme.UseCeThemeConfig
+        ],
         trigger: ConfigEvent.Update,
         handler: _ => RefreshClassicMode()
     );
@@ -93,6 +97,8 @@ public sealed partial class ThemeService
     private static void _Start()
     {
         IsClassicThemeMode = _IsClassicThemeEnabled();
+        // UiLauncherTheme 需要始终对原版 PCL 有效，因此即使当前使用 CE 模式也要检查
+        _ResetInvalidClassicThemeSelection();
         IsDarkMode = IsClassicThemeMode ? false : _IsDarkMode();
         _LogStatus();
         _RefreshAll();
@@ -112,9 +118,32 @@ public sealed partial class ThemeService
         _ => false
     };
 
-    private static bool _IsClassicThemeEnabled() =>
-        Config.Preference.Theme.UseClassicTheme ||
-        Config.Preference.Theme.ThemeSelected == PclThemeCatalog.StarryBlueThemeId;
+    /// <summary>
+    /// 当前配置是否要求使用原版经典主题。
+    /// <para>
+    /// CE 使用独立的 <c>UiUseCeTheme</c> 标记配色模式，默认值为 <see langword="false"/>，即使用原版经典主题。
+    /// 这样可以保持 <c>UiLauncherTheme</c> 始终为原版可识别的主题 ID，与原版 PCL 共用配置时不会被重置。
+    /// <c>UiUseClassicTheme</c> 仅作为旧配置的兼容开关保留。
+    /// </para>
+    /// </summary>
+    public static bool IsClassicThemeConfigured =>
+        !Config.Preference.Theme.UseCeTheme ||
+        Config.Preference.Theme.UseClassicTheme;
+
+    private static bool _IsClassicThemeEnabled() => IsClassicThemeConfigured;
+
+    /// <summary>
+    /// 若保存的主题 ID 不存在，则按原版 <c>ThemeCheckAll</c> 的行为重置为默认主题。
+    /// 该值需要始终对原版 PCL 有效，因此无论当前使用哪种模式都会检查。
+    /// </summary>
+    private static void _ResetInvalidClassicThemeSelection()
+    {
+        var selected = Config.Preference.Theme.ThemeSelected;
+        if (PclThemeCatalog.GetById(selected) is not null) return;
+
+        Context.Warn($"检测到未定义的主题：{selected}，已重置为默认主题");
+        Config.Preference.Theme.ThemeSelected = 0;
+    }
 
     /// <summary>
     /// 当前是否为深色主题。
@@ -191,6 +220,7 @@ public sealed partial class ThemeService
 
         IsClassicThemeMode = enabled;
         IsDarkMode = enabled ? false : _IsDarkMode();
+        if (enabled) _ResetInvalidClassicThemeSelection();
         if (!enabled) PclThemeRuntime.ResetCurrentThemeTracking();
         Context.Info(enabled ? "已启用经典主题模式" : "已关闭经典主题模式");
         _LogStatus();
@@ -347,6 +377,21 @@ public sealed partial class ThemeService
     private static CatColorResource[] DarkGrayCache { get => field ??= _CalculateGrays(ToneProfiles.Dark); set; } = null!;
 
     /// <summary>
+    /// 2.99 原版 <c>Application.xaml</c> 中的静态灰阶，经典主题固定使用这些值。
+    /// </summary>
+    private static readonly CatColorResource[] ClassicGrayCache =
+    [
+        new PclColor(0x40, 0x40, 0x40).ToCatColor("Gray1"),
+        new PclColor(0x73, 0x73, 0x73).ToCatColor("Gray2"),
+        new PclColor(0x8C, 0x8C, 0x8C).ToCatColor("Gray3"),
+        new PclColor(0xA6, 0xA6, 0xA6).ToCatColor("Gray4"),
+        new PclColor(0xCC, 0xCC, 0xCC).ToCatColor("Gray5"),
+        new PclColor(0xEB, 0xEB, 0xEB).ToCatColor("Gray6"),
+        new PclColor(0xF0, 0xF0, 0xF0).ToCatColor("Gray7"),
+        new PclColor(0xF5, 0xF5, 0xF5).ToCatColor("Gray8")
+    ];
+
+    /// <summary>
     /// 清除灰度配色的计算缓存。
     /// </summary>
     public static void InvalidateGrayCache()
@@ -362,6 +407,10 @@ public sealed partial class ThemeService
     {
         var cache = IsDarkMode ? DarkGrayCache : LightGrayCache;
         foreach (var c in cache) c.Apply();
+
+        // 经典主题固定使用原版静态灰阶，覆盖 CE 的 OKLCH 灰阶
+        if (!IsClassicThemeMode) return;
+        foreach (var c in ClassicGrayCache) c.Apply();
     }
 
     /// <summary>
