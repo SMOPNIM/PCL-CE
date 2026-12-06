@@ -107,7 +107,12 @@ internal static class InputAnimation
             && Math.Abs(delta.R) < 0.001d
             && Math.Abs(delta.G) < 0.001d
             && Math.Abs(delta.B) < 0.001d)
+        {
+            // 已经到位：停掉可能仍在进行的反向过渡，避免颜色继续走向旧目标。
+            // 典型场景是鼠标快速移入又移出，离开时的差值为 0，若不取消则悬停动画继续跑完。
+            AnimationService.CancelAnimationByName(name);
             return;
+        }
 
         AnimationService.Run(
             new ColorAnimation(target, property, delta, time, 0, ease),
@@ -128,7 +133,12 @@ internal static class InputAnimation
         {
             var delta = value - target.Opacity;
             if (Math.Abs(delta) < 0.0001d)
+            {
+                // 已经到位：停掉可能仍在进行的反向过渡。
+                AnimationService.CancelAnimationByName(name);
                 return;
+            }
+
             AnimationService.Run(
                 new OpacityAnimation(target, delta, time, delay, ease),
                 name);
@@ -152,7 +162,12 @@ internal static class InputAnimation
         {
             var delta = value - (double.IsNaN(target.Width) ? target.Bounds.Width : target.Width);
             if (Math.Abs(delta) < 0.0001d)
+            {
+                // 已经到位：停掉可能仍在进行的反向过渡。
+                AnimationService.CancelAnimationByName(name);
                 return;
+            }
+
             AnimationService.Run(
                 new WidthAnimation(target, delta, time, 0, ease),
                 name);
@@ -176,7 +191,12 @@ internal static class InputAnimation
         {
             var delta = value - target.Margin.Left;
             if (Math.Abs(delta) < 0.0001d)
+            {
+                // 已经到位：停掉可能仍在进行的反向过渡。
+                AnimationService.CancelAnimationByName(name);
                 return;
+            }
+
             AnimationService.Run(
                 new XAnimation(target, delta, time, 0, ease),
                 name);
@@ -202,7 +222,12 @@ internal static class InputAnimation
         {
             var delta = value - CurrentScale(target);
             if (Math.Abs(delta) < 0.0001d)
+            {
+                // 已经到位：停掉可能仍在进行的反向过渡。
+                AnimationService.CancelAnimationByName(name);
                 return;
+            }
+
             AnimationService.Run(
                 new ScaleTransformAnimation(target, delta, time, delay, ease),
                 name);

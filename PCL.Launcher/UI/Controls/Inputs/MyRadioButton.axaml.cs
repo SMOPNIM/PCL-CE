@@ -697,7 +697,8 @@ public partial class MyRadioButton : UserControl
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        RefreshColor(false);
+        // 与 WPF 版一致：主题切换时走默认的带动画刷新，让顶部标签与主题单选平滑过渡。
+        RefreshColor();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()

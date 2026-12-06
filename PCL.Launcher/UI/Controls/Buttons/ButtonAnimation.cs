@@ -127,7 +127,11 @@ internal static class ButtonAnimation
 
         var delta = target - CurrentScale(control);
         if (Math.Abs(delta) < 0.0001d)
+        {
+            // 已经到位：停掉可能仍在进行的反向过渡，避免快速移入又移出后缩放卡在旧目标。
+            AnimationService.CancelAnimationByName(name);
             return;
+        }
 
         control.RenderTransformOrigin = RelativePoint.Center;
         AnimationService.Run(

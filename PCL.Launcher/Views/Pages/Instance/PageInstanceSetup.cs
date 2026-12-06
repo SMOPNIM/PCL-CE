@@ -181,13 +181,14 @@ public partial class PageInstanceSetup : MyPageRight
         _radioRamGlobal.Check += (_, _) => SaveMemorySolution(2);
         _radioRamAuto.Check += (_, _) => SaveMemorySolution(0);
         _radioRamCustom.Check += (_, _) => SaveMemorySolution(1);
-        _sliderRamMax.Change += (_, user) =>
+        _sliderRamMax.Change += (_, _) =>
         {
-            if (user && !_syncing) SaveMemoryValues();
+            // MySlider.Change 的 user 参数恒为 false，按 WPF 版语义只要值变化就保存
+            if (!_syncing) SaveMemoryValues();
         };
-        _sliderRamInitial.Change += (_, user) =>
+        _sliderRamInitial.Change += (_, _) =>
         {
-            if (user && !_syncing) SaveMemoryValues();
+            if (!_syncing) SaveMemoryValues();
         };
 
         _comboLoginRequire.SelectionChanged += (_, _) => OnLoginRequireChanged();

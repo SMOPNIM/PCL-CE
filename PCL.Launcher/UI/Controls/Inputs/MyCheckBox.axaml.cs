@@ -624,7 +624,9 @@ public partial class MyCheckBox : UserControl
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        SyncUI(false);
+        // 主题切换只刷新配色，不能走 SyncUI(false)：其中的 StopAnimations 会把正在进行的
+        // 勾选/半选形状动画一并取消，表现为切换主题时复选框动画消失。
+        AnimateColors(0);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()

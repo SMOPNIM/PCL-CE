@@ -353,6 +353,7 @@ public class MyComboBox : ComboBox
 
         AttachPopupOpacity();
         RefreshColor();
+        RefreshItemTheme();
     }
 
     private void MyComboBox_DropDownClosed(object? sender, EventArgs e)
@@ -446,6 +447,16 @@ public class MyComboBox : ComboBox
     {
         foreach (var item in GetRealizedContainers().OfType<MyComboBoxItem>())
             item.RefreshColor();
+    }
+
+    /// <summary>
+    ///     主题切换后强制已生成的列表项重读颜色资源。
+    ///     列表项位于 Popup 中时可能不会收到自身的主题变体事件，仅靠挂载时刷新会残留旧配色。
+    /// </summary>
+    private void RefreshItemTheme()
+    {
+        foreach (var item in GetRealizedContainers().OfType<MyComboBoxItem>())
+            item.RefreshColor(false, true);
     }
 
     // Popup 透明度
@@ -620,5 +631,6 @@ public class MyComboBox : ComboBox
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
         RefreshColor(false);
+        RefreshItemTheme();
     }
 }

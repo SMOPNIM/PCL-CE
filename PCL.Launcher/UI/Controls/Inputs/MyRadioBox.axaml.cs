@@ -568,7 +568,9 @@ public partial class MyRadioBox : UserControl, IMyRadio
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        SyncUI(false);
+        // 主题切换只刷新配色，不能走 SyncUI(false)：其中的 StopAnimations 会把点击时
+        // 刚启动的圆环/圆点选中动画一并取消，表现为切换主题时勾选动画消失。
+        AnimateColors(0);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()

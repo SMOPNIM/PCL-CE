@@ -49,7 +49,11 @@ public class MyComboBoxItem : ComboBoxItem
     ///     重新计算当前项的背景色与透明度。
     /// </summary>
     /// <param name="animate">是否播放配色过渡；首次挂载或主题切换时传 <c>false</c>。</param>
-    public void RefreshColor(bool animate = true)
+    /// <param name="force">
+    ///     是否跳过状态缓存强制刷新。主题切换后项可能脱离可视树而错过变体事件，
+    ///     重新挂载或由下拉框主动刷新时需要此参数重读资源。
+    /// </param>
+    public void RefreshColor(bool animate = true, bool force = false)
     {
         // Avalonia 的 ComboBoxItem 没有 WPF 的 IsHighlighted：键盘模式下用焦点近似键盘高亮，
         // 指针模式下用悬停近似指针高亮；两种来源由 MyComboBox.IsKeyboardNavigation 区分。
@@ -88,7 +92,9 @@ public class MyComboBoxItem : ComboBoxItem
             time = AnimationTimeOut;
         }
 
-        if (_backColorName == newBackColorName && Math.Abs(_fontOpacity - newFontOpacity) < 0.0001d)
+        if (!force
+            && _backColorName == newBackColorName
+            && Math.Abs(_fontOpacity - newFontOpacity) < 0.0001d)
             return;
 
         _backColorName = newBackColorName;
@@ -171,19 +177,29 @@ public class MyComboBoxItem : ComboBoxItem
     {
         base.OnAttachedToVisualTree(e);
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        // 下拉框关闭时列表项会脱离可视树，收不到主题变体事件；重新挂载时
+        // 缓存的旧主题颜色仍在，必须强制重读资源后再落到终值。
+        ResetColorCache();
         RefreshColor(false);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        ResetColorCache();
         AnimationService.CancelAnimationByName(ColorKey);
         base.OnDetachedFromVisualTree(e);
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        _backColorName = null;
+        ResetColorCache();
         RefreshColor(false);
+    }
+
+    private void ResetColorCache()
+    {
+        _backColorName = null;
+        _fontOpacity = double.NaN;
     }
 }
