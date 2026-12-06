@@ -9,6 +9,13 @@
         <controls:AnimatedBackgroundGrid x:Name="TitleBackground"
                                          BackgroundBrush="{DynamicResource ColorBrush3}"
                                          IsHitTestVisible="False" />
+        <Rectangle x:Name="RectTitleGradient"
+                   IsHitTestVisible="False"
+                   IsVisible="False" />
+        <Image x:Name="ImgTitle"
+               IsHitTestVisible="False"
+               IsVisible="False"
+               Stretch="UniformToFill" />
         <Grid x:Name="PanTitleMain"
               ColumnDefinitions="1*,Auto,1*">
             <Grid x:Name="PanTitleLeft"

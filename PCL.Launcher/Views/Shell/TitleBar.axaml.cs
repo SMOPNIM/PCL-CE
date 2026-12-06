@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PCL.Core.App;
@@ -19,6 +21,8 @@ public partial class TitleBar : UserControl
     private const string TitleLayerAnimationKey = "TitleBar Title Layer";
 
     private const string InnerTitleAnimationKey = "TitleBar Inner Title";
+
+    private static readonly Dictionary<int, Bitmap?> ThemeBannerCache = [];
 
     private readonly Dictionary<MainTab, MyRadioButton> _tabButtons = [];
 
@@ -42,10 +46,12 @@ public partial class TitleBar : UserControl
 
         ThemeService.ColorThemeChanged += _OnColorThemeChanged;
         ThemeService.ColorModeChanged += _OnColorModeChanged;
+        ThemeService.ClassicThemeChanged += _OnClassicThemeChanged;
         Unloaded += (_, _) =>
         {
             ThemeService.ColorThemeChanged -= _OnColorThemeChanged;
             ThemeService.ColorModeChanged -= _OnColorModeChanged;
+            ThemeService.ClassicThemeChanged -= _OnClassicThemeChanged;
         };
     }
 
@@ -60,6 +66,11 @@ public partial class TitleBar : UserControl
     }
 
     private void _OnColorModeChanged(bool isDarkMode, ColorTheme theme)
+    {
+        RefreshTitleAppearanceOnUi();
+    }
+
+    private void _OnClassicThemeChanged(int themeId)
     {
         RefreshTitleAppearanceOnUi();
     }
@@ -84,6 +95,7 @@ public partial class TitleBar : UserControl
 
     public void RefreshTitleAppearance()
     {
+        RefreshClassicTitle();
         var type = EffectiveTitleType();
         ShapeTitleLogo.IsVisible = type == 1;
         ShapeHMCLTitleLogo.IsVisible = type == 4;
@@ -138,8 +150,75 @@ public partial class TitleBar : UserControl
 
     private static int EffectiveTitleType()
     {
-        if (ThemeService.CurrentTheme == ColorTheme.HmclBlue) return 4;
+        if (!ThemeService.IsClassicThemeMode
+            && ThemeService.CurrentTheme == ColorTheme.HmclBlue) return 4;
         return (int)Config.Preference.WindowTitleType;
+    }
+
+    private void RefreshClassicTitle()
+    {
+        if (!ThemeService.IsClassicThemeMode)
+        {
+            TitleBackground.IsVisible = true;
+            RectTitleGradient.IsVisible = false;
+            RectTitleGradient.Fill = null;
+            ImgTitle.IsVisible = false;
+            ImgTitle.Source = null;
+            return;
+        }
+
+        TitleBackground.IsVisible = false;
+        var palette = PclThemeRuntime.RefreshPalette();
+
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0d, 0d, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1d, 0d, RelativeUnit.Relative)
+        };
+        foreach (var stop in palette.TitlebarStops)
+            brush.GradientStops.Add(
+                new GradientStop(ToColor(stop.Color), stop.Offset));
+        RectTitleGradient.Fill = brush;
+        RectTitleGradient.IsVisible = true;
+
+        if (!palette.HasBanner)
+        {
+            ImgTitle.IsVisible = false;
+            ImgTitle.Source = null;
+            return;
+        }
+
+        ImgTitle.Source = LoadThemeBanner(palette.ThemeId);
+        ImgTitle.Opacity = palette.BannerOpacity;
+        ImgTitle.IsVisible = true;
+    }
+
+    private static Bitmap? LoadThemeBanner(int themeId)
+    {
+        if (ThemeBannerCache.TryGetValue(themeId, out var cached)) return cached;
+
+        try
+        {
+            var uri = new Uri($"avares://PCL.Launcher/Assets/Images/Themes/{themeId}.png");
+            var bitmap = new Bitmap(AssetLoader.Open(uri));
+            ThemeBannerCache[themeId] = bitmap;
+            return bitmap;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[UI] 加载经典主题标题栏背景失败：{ex.Message}");
+            ThemeBannerCache[themeId] = null;
+            return null;
+        }
+    }
+
+    private static Color ToColor(PclColor color)
+    {
+        return Color.FromArgb(
+            color.AlphaByte,
+            color.RedByte,
+            color.GreenByte,
+            color.BlueByte);
     }
 
     private void ApplyTitleLeftClamp()

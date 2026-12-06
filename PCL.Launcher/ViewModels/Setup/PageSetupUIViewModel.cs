@@ -42,7 +42,6 @@ public partial class PageSetupUIViewModel : ViewModelBase
     private bool _forceShowFeatureHide;
     private bool _hasBackground;
     private bool _hasMusic;
-    [ObservableProperty] private bool _launcherHideVisible;
 
     [ObservableProperty] private int _launcherOpacity = Config.Preference.Theme.WindowOpacity;
 
@@ -167,11 +166,6 @@ public partial class PageSetupUIViewModel : ViewModelBase
         {
             _reloading = false;
         }
-    }
-
-    public void ShowLauncherHint()
-    {
-        LauncherHideVisible = true;
     }
 
     public void ApplyBackgroundState(bool show, int count)

@@ -292,7 +292,26 @@ public static partial class Config
             [ConfigItem<int>("UiLauncherDelta", 90, ConfigSource.Local)] public partial int WindowDelta { get; set; }
 
             /// <summary>
-            /// 传说中的主题选择，但是没卵用。
+            /// 是否使用 PCL 原版经典主题。
+            /// <para>
+            /// 仅用于兼容旧配置，新配置请使用 <see cref="UseCeTheme" />。
+            /// </para>
+            /// </summary>
+            [ConfigItem<bool>("UiUseClassicTheme", false, ConfigSource.Local)] public partial bool UseClassicTheme { get; set; }
+
+            /// <summary>
+            /// 是否使用 CE 配色主题。
+            /// <para>
+            /// 默认为 <see langword="false" />，即使用 PCL 原版经典主题；该配置项仅由 CE 使用，原版 PCL 会忽略它。
+            /// </para>
+            /// </summary>
+            [ConfigItem<bool>("UiUseCeTheme", false, ConfigSource.Local)] public partial bool UseCeTheme { get; set; }
+
+            /// <summary>
+            /// 经典主题选择，与原版 <c>UiLauncherTheme</c> 配置项保持一致。
+            /// <para>
+            /// 0~14 为原版主题，42~44 为大隐藏主题。该值始终保存为有效的经典主题 ID，避免原版 PCL 读取时被重置。
+            /// </para>
             /// </summary>
             [ConfigItem<int>("UiLauncherTheme", 0, ConfigSource.Local)] public partial int ThemeSelected { get; set; }
         }

@@ -64,6 +64,7 @@ public sealed class BackgroundLayer
 
         ThemeService.ColorModeChanged += _OnThemeChanged;
         ThemeService.ColorThemeChanged += _OnThemeChanged;
+        ThemeService.ClassicThemeChanged += _OnClassicThemeChanged;
     }
 
     public void Refresh()
@@ -84,6 +85,14 @@ public sealed class BackgroundLayer
     {
         try
         {
+            if (ThemeService.IsClassicThemeMode)
+            {
+                _formPan.Background = Config.Preference.Background.BackgroundColorful
+                    ? CreateClassicColorfulBrush()
+                    : new SolidColorBrush(Color.FromRgb(245, 245, 245));
+                return;
+            }
+
             _formPan.Background = Config.Preference.Background.BackgroundColorful
                 ? CreateColorfulBrush()
                 : FindThemeBrush("ColorBrushBackground") ?? Brushes.Transparent;
@@ -138,6 +147,7 @@ public sealed class BackgroundLayer
     {
         ThemeService.ColorModeChanged -= _OnThemeChanged;
         ThemeService.ColorThemeChanged -= _OnThemeChanged;
+        ThemeService.ClassicThemeChanged -= _OnClassicThemeChanged;
 
         ClearContent();
         _host.Children.Remove(_surface);
@@ -203,6 +213,11 @@ public sealed class BackgroundLayer
     }
 
     private void _OnThemeChanged(ColorTheme _)
+    {
+        RefreshColor();
+    }
+
+    private void _OnClassicThemeChanged(int themeId)
     {
         RefreshColor();
     }
@@ -301,6 +316,20 @@ public sealed class BackgroundLayer
         }
     }
 
+    private static LinearGradientBrush CreateClassicColorfulBrush()
+    {
+        var palette = PclThemeRuntime.RefreshPalette();
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.9d, 0d, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.1d, 1d, RelativeUnit.Relative)
+        };
+        foreach (var stop in palette.BackgroundStops)
+            brush.GradientStops.Add(
+                new GradientStop(ToColor(stop.Color), stop.Offset));
+        return brush;
+    }
+
     private static LinearGradientBrush CreateColorfulBrush()
     {
         var tone = ThemeService.CurrentTone;
@@ -322,6 +351,15 @@ public sealed class BackgroundLayer
                 ToColor(LabColor.FromLch(0.84d * darkLight, tone.C5, hue + 15d)),
                 1.1d));
         return brush;
+    }
+
+    private static Color ToColor(PclColor color)
+    {
+        return Color.FromArgb(
+            color.AlphaByte,
+            color.RedByte,
+            color.GreenByte,
+            color.BlueByte);
     }
 
     private static Color ToColor(LabColor lab)

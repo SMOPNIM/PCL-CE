@@ -16,6 +16,10 @@ public delegate void ColorModeChangedEvent(bool isDarkMode, ColorTheme theme);
 /// <param name="theme">当前配色主题</param>
 public delegate void ColorThemeChangedEvent(ColorTheme theme);
 
+/// <summary>经典主题更改事件。</summary>
+/// <param name="themeId">当前经典主题 ID</param>
+public delegate void ClassicThemeChangedEvent(int themeId);
+
 [LifecycleScope("theme", "主题", false)]
 [LifecycleService(LifecycleState.WindowCreating)]
 public sealed partial class ThemeService
@@ -40,6 +44,7 @@ public sealed partial class ThemeService
             {
                 // ignore no change or non-current color theme change
                 if (e.OldValue == e.Value) return;
+                if (IsClassicThemeMode) return;
                 if (IsDarkMode)
                 {
                     if (e.Item == Config.Preference.Theme.LightColorConfig) return;
@@ -59,6 +64,37 @@ public sealed partial class ThemeService
                     });
             }
         );
+
+    [RegisterConfigEvent]
+    public static ConfigEventRegistry OnClassicThemeEnabledConfigChanged => new(
+        scope:
+        [
+            Config.Preference.Theme.UseClassicThemeConfig,
+            Config.Preference.Theme.UseCeThemeConfig
+        ],
+        trigger: ConfigEvent.Update,
+        handler: _ => RefreshClassicMode()
+    );
+
+    [RegisterConfigEvent]
+    public static ConfigEventRegistry OnClassicThemeSelectedConfigChanged => new(
+        scope: Config.Preference.Theme.ThemeSelectedConfig,
+        trigger: ConfigEvent.Update,
+        handler: _ => RefreshClassicThemeSelection()
+    );
+
+    [RegisterConfigEvent]
+    public static ConfigEventRegistry OnClassicCustomThemeConfigChanged => new(
+        scope:
+        [
+            Config.Preference.Theme.WindowHueConfig,
+            Config.Preference.Theme.WindowSatConfig,
+            Config.Preference.Theme.WindowLightConfig,
+            Config.Preference.Theme.WindowDeltaConfig
+        ],
+        trigger: ConfigEvent.Update,
+        handler: _ => RefreshClassicCustomTheme()
+    );
 
     /// <summary>当前是否为深色主题。</summary>
     public static bool IsDarkMode { get; private set; }
@@ -94,10 +130,28 @@ public sealed partial class ThemeService
         set;
     } = null!;
 
+    /// <summary>
+    /// 2.99 原版 <c>Application.xaml</c> 中的静态灰阶，经典主题固定使用这些值。
+    /// </summary>
+    private static readonly CatColorResource[] ClassicGrayCache =
+    [
+        new PclColor(0x40, 0x40, 0x40).ToCatColor("Gray1"),
+        new PclColor(0x73, 0x73, 0x73).ToCatColor("Gray2"),
+        new PclColor(0x8C, 0x8C, 0x8C).ToCatColor("Gray3"),
+        new PclColor(0xA6, 0xA6, 0xA6).ToCatColor("Gray4"),
+        new PclColor(0xCC, 0xCC, 0xCC).ToCatColor("Gray5"),
+        new PclColor(0xEB, 0xEB, 0xEB).ToCatColor("Gray6"),
+        new PclColor(0xF0, 0xF0, 0xF0).ToCatColor("Gray7"),
+        new PclColor(0xF5, 0xF5, 0xF5).ToCatColor("Gray8")
+    ];
+
     [LifecycleStart]
     private static void _Start()
     {
-        IsDarkMode = _IsDarkMode();
+        IsClassicThemeMode = _IsClassicThemeEnabled();
+        // UiLauncherTheme 需要始终对原版 PCL 有效，因此即使当前使用 CE 模式也要检查
+        _ResetInvalidClassicThemeSelection();
+        IsDarkMode = IsClassicThemeMode ? false : _IsDarkMode();
         _SubscribeSystemTheme();
         _LogStatus();
         _RefreshAll();
@@ -117,7 +171,8 @@ public sealed partial class ThemeService
 
     private static void _LogStatus()
     {
-        Context.Debug($"当前状态: {(IsDarkMode ? "Dark" : "Light")}, {CurrentTheme}");
+        Context.Debug($"当前状态: {(IsClassicThemeMode ? "Classic" : IsDarkMode ? "Dark" : "Light")}, " +
+                      $"{(IsClassicThemeMode ? $"ClassicTheme={Config.Preference.Theme.ThemeSelected}" : CurrentTheme.ToString())}");
     }
 
     private static bool _IsDarkMode()
@@ -132,17 +187,54 @@ public sealed partial class ThemeService
         };
     }
 
+    /// <summary>
+    /// 当前配置是否要求使用原版经典主题。
+    /// <para>
+    /// CE 使用独立的 <c>UiUseCeTheme</c> 标记配色模式，默认值为 <see langword="false" />，即使用原版经典主题。
+    /// 这样可以保持 <c>UiLauncherTheme</c> 始终为原版可识别的主题 ID，与原版 PCL 共用配置时不会被重置。
+    /// <c>UiUseClassicTheme</c> 仅作为旧配置的兼容开关保留。
+    /// </para>
+    /// </summary>
+    public static bool IsClassicThemeConfigured =>
+        !Config.Preference.Theme.UseCeTheme ||
+        Config.Preference.Theme.UseClassicTheme;
+
+    private static bool _IsClassicThemeEnabled() => IsClassicThemeConfigured;
+
+    /// <summary>
+    /// 若保存的主题 ID 不存在，则按原版 <c>ThemeCheckAll</c> 的行为重置为默认主题。
+    /// 该值需要始终对原版 PCL 有效，因此无论当前使用哪种模式都会检查。
+    /// </summary>
+    private static void _ResetInvalidClassicThemeSelection()
+    {
+        var selected = Config.Preference.Theme.ThemeSelected;
+        if (PclThemeCatalog.GetById(selected) is not null) return;
+
+        Context.Warn($"检测到未定义的主题：{selected}，已重置为默认主题");
+        Config.Preference.Theme.ThemeSelected = 0;
+    }
+
     /// <summary>配色模式更改事件。</summary>
     public static event ColorModeChangedEvent? ColorModeChanged;
 
+    /// <summary>
+    /// 当前是否处于经典主题模式。经典主题仅支持浅色模式，因此该值为 <see langword="true" /> 时
+    /// <see cref="IsDarkMode" /> 始终为 <see langword="false" />。
+    /// </summary>
+    public static bool IsClassicThemeMode { get; private set; }
+
     /// <summary>配色主题更改事件。</summary>
     public static event ColorThemeChangedEvent? ColorThemeChanged;
+
+    /// <summary>经典主题更改事件。</summary>
+    public static event ClassicThemeChangedEvent? ClassicThemeChanged;
 
     private static void _RefreshAll()
     {
         ApplyGrayResources();
         ApplyColorResources();
         ColorModeChanged?.Invoke(IsDarkMode, CurrentTheme);
+        ClassicThemeChanged?.Invoke(Config.Preference.Theme.ThemeSelected);
         _AprilFoolLogic();
     }
 
@@ -157,12 +249,87 @@ public sealed partial class ThemeService
     /// <summary>刷新配色模式，若检测到当前配色模式有实际更改，则会触发主题刷新。</summary>
     public static void RefreshColorMode()
     {
+        // 经典主题强制浅色，配置值保留到关闭经典主题后再生效
+        if (IsClassicThemeMode)
+        {
+            IsDarkMode = false;
+            return;
+        }
+
         var isDarkMode = _IsDarkMode();
         if (IsDarkMode == isDarkMode) return;
         Context.Info("正在更改配色模式");
         IsDarkMode = isDarkMode;
         _LogStatus();
         if (Lifecycle.CurrentState > LifecycleState.Loading) UiDispatcher.Post(_RefreshAll);
+    }
+
+    /// <summary>
+    /// 刷新经典主题模式。启用时临时强制浅色，关闭时恢复用户原本的配色模式。
+    /// </summary>
+    public static void RefreshClassicMode()
+    {
+        var enabled = _IsClassicThemeEnabled();
+        if (enabled == IsClassicThemeMode) return;
+
+        IsClassicThemeMode = enabled;
+        IsDarkMode = enabled ? false : _IsDarkMode();
+        if (enabled) _ResetInvalidClassicThemeSelection();
+        if (!enabled) PclThemeRuntime.ResetCurrentThemeTracking();
+        Context.Info(enabled ? "已启用经典主题模式" : "已关闭经典主题模式");
+        _LogStatus();
+        if (Lifecycle.CurrentState > LifecycleState.Loading) UiDispatcher.Post(_RefreshAll);
+    }
+
+    private static void RefreshClassicThemeSelection()
+    {
+        var wasClassic = IsClassicThemeMode;
+        RefreshClassicMode();
+
+        // 模式切换已经触发了完整刷新
+        if (!IsClassicThemeMode || !wasClassic) return;
+
+        _InvokeClassicThemeChanged();
+    }
+
+    private static void RefreshClassicCustomTheme()
+    {
+        if (!IsClassicThemeMode || Config.Preference.Theme.ThemeSelected != 14) return;
+
+        _InvokeClassicThemeChanged();
+    }
+
+    /// <summary>
+    /// 推进动态经典主题（12 号滑稽彩与 44 号真·滑稽彩）。由界面主时钟定期调用。
+    /// </summary>
+    public static void TickClassicThemeAnimation()
+    {
+        if (!IsClassicThemeMode) return;
+
+        if (Config.Preference.Theme.ThemeSelected == 12)
+        {
+            if (!PclThemeRuntime.AdvanceTheme12()) return;
+            _InvokeClassicThemeChanged();
+            return;
+        }
+
+        if (Config.Preference.Theme.ThemeSelected != PclThemeCatalog.TrueComicalColorThemeId) return;
+
+        PclThemeRuntime.RandomizeCurrent();
+        _InvokeClassicThemeChanged();
+    }
+
+    private static void _InvokeClassicThemeChanged()
+    {
+        if (Lifecycle.CurrentState <= LifecycleState.Loading) return;
+
+        UiDispatcher.Post(() =>
+        {
+            ApplyColorResources();
+            // 让依赖配色事件刷新画刷的控件跟随经典主题切换
+            ColorThemeChanged?.Invoke(CurrentTheme);
+            ClassicThemeChanged?.Invoke(Config.Preference.Theme.ThemeSelected);
+        });
     }
 
     /// <summary>获取当前色彩主题对应的各种参数。</summary>
@@ -317,6 +484,10 @@ public sealed partial class ThemeService
     {
         var cache = IsDarkMode ? DarkGrayCache : LightGrayCache;
         foreach (var c in cache) c.Apply();
+
+        // 经典主题固定使用原版静态灰阶，覆盖 CE 的 OKLCH 灰阶
+        if (!IsClassicThemeMode) return;
+        foreach (var c in ClassicGrayCache) c.Apply();
     }
 
     /// <summary>
@@ -325,6 +496,12 @@ public sealed partial class ThemeService
     /// </summary>
     public static void ApplyColorResources()
     {
+        if (IsClassicThemeMode)
+        {
+            PclThemeRuntime.RefreshPalette().ApplyResources();
+            return;
+        }
+
         var colors = _CalculateColors(CurrentTone, GetCurrentThemeArgs());
         foreach (var c in colors) c.Apply();
     }

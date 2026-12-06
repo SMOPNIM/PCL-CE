@@ -35,28 +35,6 @@
                                      Value="{Binding LauncherOpacity, Mode=TwoWay}" />
                     </Grid>
 
-                    <Border x:Name="PanLauncherHide"
-                            Margin="0,5,0,12"
-                            CornerRadius="4"
-                            IsVisible="{Binding LauncherHideVisible}"
-                            Background="{DynamicResource ColorBrushToolTip}">
-                        <StackPanel Margin="20"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center">
-                            <TextBlock FontSize="13"
-                                       TextWrapping="Wrap"
-                                       Text="{loc:Loc Setup.Ui.Basic.BlueHint}" />
-                            <ui:MyButton x:Name="BtnLauncherDonate"
-                                         Height="35"
-                                         MinWidth="140"
-                                         Margin="0,9,0,0"
-                                         Padding="13,0"
-                                         HorizontalAlignment="Center"
-                                         ColorType="Highlight"
-                                         Text="{loc:Loc Setup.Ui.Basic.GetSnapshot}" />
-                        </StackPanel>
-                    </Border>
-
                     <Grid Height="28"
                           Margin="0,0,0,7">
                         <Grid.ColumnDefinitions>
@@ -72,7 +50,32 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0"
                                    VerticalAlignment="Center"
-                                   Text="{loc:Loc Setup.Ui.Theme.Title}" />
+                                   Text="{loc:Loc Setup.Ui.Theme.System}" />
+                        <ui:MyComboBox x:Name="ComboThemeSystem"
+                                       Grid.Column="1"
+                                       HorizontalAlignment="Stretch">
+                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Theme.System.CE}" />
+                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Theme.System.Classic}" />
+                        </ui:MyComboBox>
+                    </Grid>
+
+                    <Grid x:Name="PanModernTheme"
+                          Height="28"
+                          Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Name1" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="92"
+                                              SharedSizeGroup="SubName" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*"
+                                              SharedSizeGroup="SubName" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   Text="{loc:Loc Setup.Ui.Theme.Mode}" />
                         <ui:MyComboBox x:Name="ComboDarkMode"
                                        Grid.Column="1"
                                        HorizontalAlignment="Stretch"
@@ -98,6 +101,111 @@
                                        HorizontalAlignment="Stretch"
                                        SelectedIndex="{Binding DarkColorSelectedIndex, Mode=TwoWay}" />
                     </Grid>
+
+                    <StackPanel x:Name="PanClassicTheme"
+                                Margin="0,0,0,7"
+                                IsVisible="False">
+                        <ui:MyHint x:Name="HintClassicThemeLight"
+                                   Margin="0,0,0,10"
+                                   Theme="Blue"
+                                   Text="{loc:Loc Setup.Ui.ClassicTheme.LightHint}" />
+                        <Grid x:Name="PanClassicThemeGrid"
+                              Height="120"
+                              Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"
+                                                  SharedSizeGroup="Name1" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,20,0"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Row.Theme}" />
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,20,0"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Row.Hidden}" />
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="0,0,20,0"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Row.BigHidden}" />
+                        </Grid>
+                        <Grid x:Name="PanClassicCustomSliders"
+                              Margin="0,8,0,0"
+                              IsVisible="False">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"
+                                                  SharedSizeGroup="Name1" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="10" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Hue}" />
+                            <ui:MySlider x:Name="SliderClassicThemeHue"
+                                         Grid.Row="0"
+                                         Grid.Column="1"
+                                         MaxValue="360"
+                                         ValueByKey="10" />
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="3"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="12,0,12,0"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Sat}" />
+                            <ui:MySlider x:Name="SliderClassicThemeSat"
+                                         Grid.Row="0"
+                                         Grid.Column="4"
+                                         MaxValue="100"
+                                         ValueByKey="5" />
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Delta}" />
+                            <ui:MySlider x:Name="SliderClassicThemeDelta"
+                                         Grid.Row="2"
+                                         Grid.Column="1"
+                                         MaxValue="180"
+                                         ValueByKey="5" />
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="3"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="12,0,12,0"
+                                       Text="{loc:Loc Setup.Ui.ClassicTheme.Light}" />
+                            <ui:MySlider x:Name="SliderClassicThemeLight"
+                                         Grid.Row="2"
+                                         Grid.Column="4"
+                                         MaxValue="40"
+                                         ValueByKey="5" />
+                        </Grid>
+                    </StackPanel>
 
                     <ui:MyCheckBox x:Name="CheckLockWindowSize"
                                    Height="22"

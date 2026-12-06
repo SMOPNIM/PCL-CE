@@ -8,6 +8,8 @@ using PCL.Core.App.Configuration;
 using PCL.Core.App.Localization;
 using PCL.Core.UI;
 using PCL.Core.UI.Hints;
+using PCL.Core.UI.Theme;
+using PCL.Core.Utils.Secret;
 using PCL.Core.Utils.Validate;
 using PCL.Navigation;
 using PCL.UI.Controls;
@@ -31,16 +33,23 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
         (nameof(ColorTheme.HmclBlue), "Setup.Ui.Theme.Color.Hmcl")
     ];
 
+    private const int ThemeSystemCe = 0;
+    private const int ThemeSystemClassic = 1;
+
+    private readonly Dictionary<int, MyRadioBox> _classicThemeRadios = [];
     private readonly List<MyCheckBox> _hideChecks = [];
     private readonly MyRadioBox[] _homepageRadios;
     private readonly MyRadioBox[] _logoTypeRadios;
+    private bool _classicThemeUiInitialized;
     private bool _loaded;
     private bool _reloading;
     private bool _selectingLogo;
+    private bool _suppressClassicThemeUi = true;
 
     public PageSetupUI()
     {
         InitializeComponent();
+        ClassicThemeInit();
         PanScroll = PanBack;
         DataContext = ViewModel;
 
@@ -55,6 +64,18 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
             new Func<object, object>(PageSetupUIViewModel.FormatPixelHint);
         SliderMusicVolume.getHintText =
             new Func<object, object>(PageSetupUIViewModel.FormatMusicVolumeHint);
+
+        ComboThemeSystem.SelectionChanged += ThemeSystem_OnSelectionChanged;
+        // MySlider.Change 的 user 参数恒为 false（由内部 Value 变更统一触发），
+        // 因此与 WPF 版 SliderChange 一致：只要值变化就写入配置，否则自定义主题滑杆不会生效。
+        SliderClassicThemeHue.Change += (_, _) => WriteIfReady(() =>
+            Config.Preference.Theme.WindowHue = SliderClassicThemeHue.Value);
+        SliderClassicThemeSat.Change += (_, _) => WriteIfReady(() =>
+            Config.Preference.Theme.WindowSat = SliderClassicThemeSat.Value);
+        SliderClassicThemeDelta.Change += (_, _) => WriteIfReady(() =>
+            Config.Preference.Theme.WindowDelta = SliderClassicThemeDelta.Value);
+        SliderClassicThemeLight.Change += (_, _) => WriteIfReady(() =>
+            Config.Preference.Theme.WindowLight = SliderClassicThemeLight.Value);
 
         TextCustomNet.ValidateRules.Add(
             new HttpValidator
@@ -127,7 +148,6 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
         ComboUiMotdFont.SelectionChanged += (_, _) =>
             WriteIfReady(() => Config.Preference.MotdFont = ComboUiMotdFont.SelectedFontTag);
 
-        BtnLauncherDonate.Click += (_, _) => Basics.OpenPath("https://afdian.com/a/LTCat");
         BtnLogoChange.Click += (_, _) => OnChangeLogo();
         BtnLogoDelete.Click += (_, _) => OnDeleteLogo();
         BtnBackgroundOpen.Click += (_, _) => OpenBackgroundFolder();
@@ -170,7 +190,6 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
             if (_loaded) return;
             _loaded = true;
             Reload();
-            ViewModel.ShowLauncherHint();
         };
     }
 
@@ -232,6 +251,8 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
             CheckMusicStop.Checked = Config.Preference.Music.StopInGame;
             CheckMusicSMTC.Checked = Config.Preference.Music.EnableSMTC;
 
+            ClassicThemeReload();
+
             var homepageType = Math.Clamp(Config.Preference.Homepage.Type, 0, 3);
             var homepageIndex = homepageType switch
             {
@@ -290,6 +311,142 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                 combo.Items.Add(item);
             }
         }
+    }
+
+    #endregion
+
+    #region 经典主题
+
+    private void ClassicThemeInit()
+    {
+        if (_classicThemeUiInitialized) return;
+        _classicThemeUiInitialized = true;
+
+        foreach (var definition in PclThemeCatalog.Selectable)
+        {
+            if (definition.SelectorRow is not { } row
+                || definition.SelectorColumn is not { } column) continue;
+
+            var themeId = definition.Id;
+            var radio = new MyRadioBox();
+            Grid.SetRow(radio, row);
+            Grid.SetColumn(radio, column);
+            radio.Check += (_, _) => ClassicTheme_Check(themeId);
+            PanClassicThemeGrid.Children.Add(radio);
+            _classicThemeRadios[themeId] = radio;
+        }
+    }
+
+    private void ClassicThemeReload()
+    {
+        var theme = Config.Preference.Theme;
+
+        // 语言切换后刷新名称与提示
+        foreach (var definition in PclThemeCatalog.Selectable)
+        {
+            if (!_classicThemeRadios.TryGetValue(definition.Id, out var radio)) continue;
+            radio.Text = Lang.Text(definition.NameKey);
+            if (definition.TooltipKey is { } tooltipKey)
+            {
+                ToolTip.SetTip(
+                    radio,
+                    Lang.Text(tooltipKey).Replace("{identify}", Identify.LauncherId));
+                ToolTip.SetShowOnDisabled(radio, true);
+            }
+            else
+            {
+                ToolTip.SetTip(radio, null);
+            }
+        }
+
+        SliderClassicThemeHue.Value = theme.WindowHue;
+        SliderClassicThemeSat.Value = theme.WindowSat;
+        SliderClassicThemeDelta.Value = theme.WindowDelta;
+        SliderClassicThemeLight.Value = theme.WindowLight;
+
+        ClassicThemeSyncSelection();
+        ClassicThemeSyncState();
+    }
+
+    private void ClassicThemeSyncSelection()
+    {
+        var themeId = Config.Preference.Theme.ThemeSelected;
+        var radio = _classicThemeRadios.GetValueOrDefault(themeId);
+        _suppressClassicThemeUi = true;
+        try
+        {
+            if (radio is not null)
+                radio.SetChecked(true, false);
+            else if (_classicThemeRadios.TryGetValue(0, out var fallback))
+                fallback.SetChecked(true, false);
+        }
+        finally
+        {
+            _suppressClassicThemeUi = false;
+        }
+    }
+
+    private void ClassicThemeSyncState()
+    {
+        var theme = Config.Preference.Theme;
+        var classicEnabled = ThemeService.IsClassicThemeConfigured;
+
+        _suppressClassicThemeUi = true;
+        try
+        {
+            ComboThemeSystem.SelectedIndex = classicEnabled
+                ? ThemeSystemClassic
+                : ThemeSystemCe;
+        }
+        finally
+        {
+            _suppressClassicThemeUi = false;
+        }
+
+        PanModernTheme.IsVisible = !classicEnabled;
+        PanClassicTheme.IsVisible = classicEnabled;
+        PanClassicCustomSliders.IsVisible =
+            classicEnabled && theme.ThemeSelected == 14;
+    }
+
+    private void ClassicTheme_Check(int themeId)
+    {
+        if (_suppressClassicThemeUi || _reloading) return;
+
+        var theme = Config.Preference.Theme;
+        // 选择经典主题时自动切回经典模式
+        if (theme.ThemeSelected != themeId)
+            theme.ThemeSelected = themeId;
+        if (theme.UseCeTheme)
+            theme.UseCeTheme = false;
+
+        // 兼容旧版本写入的模式开关
+        if (theme.UseClassicTheme)
+            theme.UseClassicTheme = false;
+
+        ClassicThemeSyncState();
+    }
+
+    private void ThemeSystem_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressClassicThemeUi || _reloading) return;
+        if (ComboThemeSystem.SelectedIndex < 0) return;
+
+        var enabled = ComboThemeSystem.SelectedIndex == ThemeSystemClassic;
+        var theme = Config.Preference.Theme;
+
+        // 兼容旧版本写入的模式开关
+        if (theme.UseClassicTheme)
+            theme.UseClassicTheme = false;
+
+        // UiLauncherTheme 必须始终保存为原版可识别的主题 ID，不能在配置中写入 CE 专用标记
+        if (PclThemeCatalog.GetById(theme.ThemeSelected) is null)
+            theme.ThemeSelected = 0;
+
+        theme.UseCeTheme = !enabled;
+
+        ClassicThemeSyncSelection();
+        ClassicThemeSyncState();
     }
 
     #endregion
