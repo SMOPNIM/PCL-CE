@@ -413,9 +413,6 @@ public partial class PageDownloadInstall : MyPageRight, IPageView, IRefreshable
         _startingInstall = true;
         try
         {
-            if (!RestrictedFeatures.Check("minecraft-install"))
-                return;
-
             if (_version is null || string.IsNullOrEmpty(_vm.VersionName))
             {
                 ShowSelectStage();

@@ -33,7 +33,6 @@ public static class UiServiceRegistration
         typeof(ILaunchUi),
         typeof(IProfileUi),
         typeof(ILogFilter),
-        typeof(IRestrictedFeatures),
         typeof(IModpackUi),
         typeof(IEventUi)
     ];
@@ -67,7 +66,6 @@ public static class UiServiceRegistration
         services.AddSingleton<ILaunchUi, LaunchUiBridge>();
         services.AddSingleton<IProfileUi, ProfileUiBridge>();
         services.AddSingleton<ILogFilter, LogFilterBridge>();
-        services.AddSingleton<IRestrictedFeatures, RestrictedFeaturesBridge>();
         services.AddSingleton<IModpackUi, ModpackUiBridge>();
         services.AddSingleton<IEventUi, EventUiBridge>();
 
