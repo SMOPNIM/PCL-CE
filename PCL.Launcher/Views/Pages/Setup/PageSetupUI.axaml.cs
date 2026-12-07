@@ -201,6 +201,7 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
         {
             Config.Preference.Reset();
             Reload();
+            HiddenFeatureState.Notify();
             HintService.Show(Hints.Success(Lang.Text("Setup.Ui.Initialized"), false));
         }
         catch (Exception ex)
@@ -790,7 +791,9 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                 new HideCheckDefinition(
                     "UiHiddenSetupLauncherLanguage",
                     "Setup.Ui.FeatureHide.Item.Language"),
-                new HideCheckDefinition("UiHiddenLauncherMisc", "Setup.Ui.FeatureHide.Item.Misc"),
+                new HideCheckDefinition(
+                    "UiHiddenSetupLauncherMisc",
+                    "Setup.Ui.FeatureHide.Item.Misc"),
                 new HideCheckDefinition("UiHiddenSetupUpdate", "Setup.Ui.FeatureHide.Item.Update"),
                 new HideCheckDefinition("UiHiddenSetupAbout", "Setup.Ui.FeatureHide.Item.About"),
                 new HideCheckDefinition(
@@ -901,9 +904,9 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
         {
             if (_reloading || check.Tag is not string tag) return;
             ConfigService.TrySetValue(tag, check.Checked == true);
-            PageSetupLeft.NotifyHiddenSettingChanged();
             if (tag == "UiHiddenFunctionHidden")
                 RefreshFeatureHideState();
+            HiddenFeatureState.Notify();
         };
         _hideChecks.Add(check);
         return check;

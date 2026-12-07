@@ -47,12 +47,34 @@ public partial class TitleBar : UserControl
         ThemeService.ColorThemeChanged += _OnColorThemeChanged;
         ThemeService.ColorModeChanged += _OnColorModeChanged;
         ThemeService.ClassicThemeChanged += _OnClassicThemeChanged;
+        HiddenFeatureState.Changed += OnHiddenFeatureStateChanged;
         Unloaded += (_, _) =>
         {
             ThemeService.ColorThemeChanged -= _OnColorThemeChanged;
             ThemeService.ColorModeChanged -= _OnColorModeChanged;
             ThemeService.ClassicThemeChanged -= _OnClassicThemeChanged;
+            HiddenFeatureState.Changed -= OnHiddenFeatureStateChanged;
         };
+    }
+
+    private void OnHiddenFeatureStateChanged()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(OnHiddenFeatureStateChanged);
+            return;
+        }
+
+        ApplyTabVisibility();
+        // 隐藏当前主入口时保留原页面，避免正在编辑的界面被强制切走。
+        SetTabChecked(_tabButtons.FirstOrDefault(pair => pair.Value.Checked).Key);
+    }
+
+    private void ApplyTabVisibility()
+    {
+        foreach (var descriptor in PageCatalog.MainTabs)
+            if (_tabButtons.TryGetValue(descriptor.Id, out var button))
+                button.IsVisible = descriptor.IsVisibleNow;
     }
 
     private bool CanAnimateShell =>
@@ -347,6 +369,7 @@ public partial class TitleBar : UserControl
             };
             button.SetLocalizedValue(MyRadioButton.TextProperty, descriptor.TitleKey);
             button.Check += Tab_OnCheck;
+            button.IsVisible = descriptor.IsVisibleNow;
             _tabButtons[descriptor.Id] = button;
             PanTitleSelect.Children.Add(button);
         }

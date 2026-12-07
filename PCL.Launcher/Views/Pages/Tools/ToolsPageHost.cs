@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using PCL.Core.App.Localization;
 using PCL.Navigation;
+using PCL.Views.Shell;
 
 namespace PCL.Views.Pages.Tools;
 
@@ -33,21 +34,27 @@ public sealed class ToolsPageHost : IPageHost
 
     public string GetTitle(PageRoute stack)
     {
-        var sub = _descriptor.NormalizeSubPage(stack.SubPage);
+        var sub = _descriptor.NormalizeSubPage(
+            stack.SubPage,
+            HiddenFeatureState.ForceShow);
         var descriptor = _descriptor.FindSubPage(sub);
         return descriptor is null ? string.Empty : Lang.Text(descriptor.TitleKey);
     }
 
     public Control? GetLeft(PageRoute stack)
     {
-        var sub = _descriptor.NormalizeSubPage(stack.SubPage);
+        var sub = _descriptor.NormalizeSubPage(
+            stack.SubPage,
+            HiddenFeatureState.ForceShow);
         _left.Select(sub);
         return _left;
     }
 
     public Control GetRight(PageRoute stack)
     {
-        var sub = _descriptor.NormalizeSubPage(stack.SubPage);
+        var sub = _descriptor.NormalizeSubPage(
+            stack.SubPage,
+            HiddenFeatureState.ForceShow);
         if (_rightPages.TryGetValue(sub, out var cached))
             return cached;
 

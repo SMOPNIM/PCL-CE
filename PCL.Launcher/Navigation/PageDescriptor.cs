@@ -40,26 +40,29 @@ public sealed record PageDescriptor(
             : null;
     }
 
-    /// <summary>将空子页、未知子页或隐藏子页归一化到当前页面的第一个可见子页。</summary>
-    public SubPageId NormalizeSubPage(SubPageId? sub)
+    /// <summary>
+    /// 将空子页或未知子页归一化到默认子页或第一个可见子页。
+    /// 已知子页即使已被隐藏也会保留，避免导航时把正在编辑的界面重定向走。
+    /// </summary>
+    /// <param name="sub">待归一化的子页。</param>
+    /// <param name="forceShow">忽略隐藏设置，用于 F12 暂时显示被隐藏的功能。</param>
+    public SubPageId NormalizeSubPage(SubPageId? sub, bool forceShow = false)
     {
-        return sub switch
-        {
-            { } requested
-                when FindSubPage(requested) is { } descriptor && IsVisible(descriptor) =>
-                requested,
-            null when DefaultSubPage is { } defaultSub
-                && FindSubPage(defaultSub) is { } defaultDescriptor
-                && IsVisible(defaultDescriptor) =>
-                defaultSub,
-            _ => FirstVisibleSubPage()
-        };
+        if (sub is { } requested && FindSubPage(requested) is not null)
+            return requested;
+
+        if (DefaultSubPage is { } defaultSub
+            && FindSubPage(defaultSub) is { } defaultDescriptor
+            && (forceShow || IsVisible(defaultDescriptor)))
+            return defaultSub;
+
+        return FirstVisibleSubPage(forceShow);
     }
 
-    public SubPageId FirstVisibleSubPage()
+    public SubPageId FirstVisibleSubPage(bool forceShow = false)
     {
         var visible = SubPages
-            .Where(IsVisible)
+            .Where(page => forceShow || IsVisible(page))
             .OrderBy(page => page.Order)
             .Select(page => (SubPageId?)page.Id)
             .FirstOrDefault();
@@ -98,4 +101,9 @@ public sealed record MainTabDescriptor(
     string TitleKey,
     string IconKey,
     int Order,
-    double LogoScale = 1d);
+    double LogoScale = 1d)
+{
+    public Func<bool>? IsVisible { get; init; }
+
+    public bool IsVisibleNow => IsVisible?.Invoke() ?? true;
+}

@@ -25,14 +25,11 @@ public partial class PageSetupLeft : MyPageLeft
         AnimatedControl = PanItem;
 
         BuildItems();
-        HiddenSettingChanged += OnHiddenStateChanged;
         HiddenFeatureState.Changed += OnHiddenStateChanged;
         Loaded += (_, _) => ApplyHiddenState();
     }
 
     public event Action<SubPageId>? PageSelected;
-
-    public static event Action? HiddenSettingChanged;
 
     public void AttachPageProvider(Func<SubPageId, Control?> provider)
     {
@@ -53,6 +50,35 @@ public partial class PageSetupLeft : MyPageLeft
     public void Select(SubPageId subPage)
     {
         _viewModel.PageId = subPage;
+        SyncChecked(subPage);
+        ApplyHiddenState();
+    }
+
+    public void ApplyHiddenState()
+    {
+        try
+        {
+            var forceShow = HiddenFeatureState.ForceShow;
+            var visiblePages = Page.VisibleSubPages(forceShow);
+            var visible = visiblePages.Select(item => item.Id).ToHashSet();
+            foreach (var (sub, item) in _items)
+                item.IsVisible = visible.Contains(sub);
+            foreach (var (title, groupKey) in _groups)
+                title.IsVisible = visiblePages.Any(item => string.Equals(
+                    item.GroupKey,
+                    groupKey,
+                    StringComparison.Ordinal));
+            PanItem.IsVisible = forceShow || visiblePages.Count >= 2;
+            // 隐藏当前子页时保留原页面，避免正在编辑的界面被强制切走。
+        }
+        catch (Exception)
+        {
+            // ignored
+        }
+    }
+
+    private void SyncChecked(SubPageId subPage)
+    {
         _isSynchronizing = true;
         try
         {
@@ -62,25 +88,6 @@ public partial class PageSetupLeft : MyPageLeft
         finally
         {
             _isSynchronizing = false;
-        }
-
-        ApplyHiddenState();
-    }
-
-    public void ApplyHiddenState()
-    {
-        try
-        {
-            var forceShow = HiddenFeatureState.ForceShow;
-            foreach (var (_, item) in _items)
-                item.IsVisible = true;
-            foreach (var (title, _) in _groups)
-                title.IsVisible = true;
-            PanItem.IsVisible = forceShow || Page.VisibleSubPageCount() >= 2;
-        }
-        catch (Exception)
-        {
-            // ignored
         }
     }
 
@@ -97,17 +104,13 @@ public partial class PageSetupLeft : MyPageLeft
         return descriptor is not null && !PageDescriptor.IsVisible(descriptor);
     }
 
-    public static void NotifyHiddenSettingChanged()
-    {
-        HiddenSettingChanged?.Invoke();
-    }
-
     private void BuildItems()
     {
+        // 始终生成全部子页，靠 IsVisible 切换显隐，避免勾选功能隐藏时重建侧栏造成抖动。
         var result = PageNavigationListBuilder.Build(
             Page,
             PanItem,
-            HiddenFeatureState.ForceShow,
+            true,
             subPage =>
             {
                 if (!_isSynchronizing)
@@ -165,7 +168,6 @@ public partial class PageSetupLeft : MyPageLeft
             return;
         }
 
-        BuildItems();
         ApplyHiddenState();
     }
 

@@ -1,3 +1,5 @@
+using Avalonia.Controls;
+using Avalonia.Threading;
 using PCL.Navigation;
 using PCL.UI.Controls;
 using PCL.UI.Controls.Navigation;
@@ -9,6 +11,7 @@ namespace PCL.Views.Pages.Tools;
 public partial class PageToolsLeft : MyPageLeft
 {
     private static readonly PageDescriptor Page = PageCatalog.RequirePage(PageIds.Tools);
+    private readonly List<(TextBlock Title, string GroupKey)> _groups = [];
     private readonly List<(SubPageId Sub, MyListItem Item)> _items = [];
     private bool _isSynchronizing;
 
@@ -40,36 +43,50 @@ public partial class PageToolsLeft : MyPageLeft
 
     public void Select(SubPageId subPage)
     {
-        ViewModel.Select(Page.NormalizeSubPage(subPage));
-        _isSynchronizing = true;
-        try
-        {
-            foreach (var (itemSub, item) in _items)
-                item.SetChecked(itemSub == ViewModel.SelectedPage, false, false);
-        }
-        finally
-        {
-            _isSynchronizing = false;
-        }
-
+        ViewModel.Select(Page.NormalizeSubPage(
+            subPage,
+            HiddenFeatureState.ForceShow));
+        SyncChecked(ViewModel.SelectedPage);
         ApplyHiddenState();
     }
 
     private void OnHiddenStateChanged()
     {
-        BuildItems();
-        Select(ViewModel.SelectedPage);
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(OnHiddenStateChanged);
+            return;
+        }
+
         ApplyHiddenState();
     }
 
     public void ApplyHiddenState()
     {
-        var visible = Page
-            .VisibleSubPages(HiddenFeatureState.ForceShow)
-            .Select(item => item.Id)
-            .ToHashSet();
+        var visiblePages = Page.VisibleSubPages(HiddenFeatureState.ForceShow);
+        var visible = visiblePages.Select(item => item.Id).ToHashSet();
         foreach (var (sub, item) in _items)
             item.IsVisible = visible.Contains(sub);
+        foreach (var (title, groupKey) in _groups)
+            title.IsVisible = visiblePages.Any(item => string.Equals(
+                item.GroupKey,
+                groupKey,
+                StringComparison.Ordinal));
+        // 隐藏当前子页时保留原页面，避免正在编辑的界面被强制切走。
+    }
+
+    private void SyncChecked(SubPageId subPage)
+    {
+        _isSynchronizing = true;
+        try
+        {
+            foreach (var (itemSub, item) in _items)
+                item.SetChecked(itemSub == subPage, false, false);
+        }
+        finally
+        {
+            _isSynchronizing = false;
+        }
     }
 
     public static SubPageId FirstVisible()
@@ -84,10 +101,11 @@ public partial class PageToolsLeft : MyPageLeft
 
     private void BuildItems()
     {
+        // 始终生成全部子页，靠 IsVisible 切换显隐，避免刷新功能隐藏时重建侧栏。
         var result = PageNavigationListBuilder.Build(
             Page,
             PanItem,
-            HiddenFeatureState.ForceShow,
+            true,
             sub =>
             {
                 if (_isSynchronizing) return;
@@ -102,5 +120,7 @@ public partial class PageToolsLeft : MyPageLeft
             });
         _items.Clear();
         _items.AddRange(result.Items);
+        _groups.Clear();
+        _groups.AddRange(result.Groups);
     }
 }
