@@ -19,6 +19,12 @@ namespace PCL.Views.Pages.Launch;
 /// </summary>
 public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
 {
+    private const string LoginPageChangeAnimationName = "FrmLogin PageChange";
+    private const string LoginPageFadeInAnimationName = "FrmLogin PageChange FadeIn";
+    private const int LoginPageChangeSwapMilliseconds = 100;
+    private const int LoginPageFadeInMilliseconds = 100;
+    private const int LoginPageFadeInSafetyMilliseconds = 60;
+
     private readonly MyButton _btnLaunch;
     private readonly Grid _gridProgress;
     private readonly TextBlock _labVersion;
@@ -38,6 +44,10 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
     private bool _isInfoWidthAnimating;
     private ScaleTransform? _launchButtonScale;
     private LaunchPageKind _loginPageCurrent = LaunchPageKind.None;
+    private LaunchPageKind _loginPagePending = LaunchPageKind.None;
+    private int _loginPageChangeRevision;
+    private DispatcherTimer? _loginPageSwapTimer;
+    private DispatcherTimer? _loginPageFadeInTimer;
 
     public PageLaunchLeft()
     {
@@ -291,7 +301,7 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
     public void PageChangeToLogin()
     {
         ViewModel.EndLaunching();
-        if (FindLoginPage(_loginPageCurrent) is null)
+        if (!IsLoginPageAttached(_loginPageCurrent))
             RefreshPage(false);
         if (FindLoginPage(_loginPageCurrent) is ILoginPage loginPage)
             loginPage.Reload();
@@ -399,13 +409,43 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
     {
         var kind = ViewModel.ResolveLoginPageKind(targetLoginType);
 
-        if (_loginPageCurrent == kind)
+        // 目标不同的旧切换直接作废，避免遗留的定时器稍后覆盖本次请求
+        if (_loginPagePending != LaunchPageKind.None && _loginPagePending != kind)
+            CancelLoginPageSwap();
+
+        if (_loginPageCurrent == kind && IsLoginPageAttached(kind))
         {
+            // 入场动画被中断时面板可能停留在透明状态，这里一并修复
+            if (_loginPagePending == LaunchPageKind.None
+                && _loginPageFadeInTimer is null
+                && _panLogin.Opacity < 1d)
+                _panLogin.Opacity = 1d;
             (FindLoginPage(kind) as ILoginPage)?.Reload();
             return;
         }
 
+        // 同一页的切换已经排入队列，等待其完成即可
+        if (_loginPageCurrent == kind && _loginPagePending == kind)
+            return;
+
         PageChange(kind, anim);
+    }
+
+    private bool IsLoginPageAttached(LaunchPageKind kind)
+    {
+        var page = FindLoginPage(kind);
+        return page is not null && _panLogin.Children.Contains(page);
+    }
+
+    private void CancelLoginPageSwap()
+    {
+        _loginPageSwapTimer?.Stop();
+        _loginPageSwapTimer = null;
+        _loginPagePending = LaunchPageKind.None;
+        _loginPageFadeInTimer?.Stop();
+        _loginPageFadeInTimer = null;
+        AnimationService.CancelAnimationByName(LoginPageChangeAnimationName);
+        AnimationService.CancelAnimationByName(LoginPageFadeInAnimationName);
     }
 
     private Control GetLoginPage(LaunchPageKind kind)
@@ -453,37 +493,54 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
     {
         try
         {
-            AnimationService.CancelAnimationByName("FrmLogin PageChange");
+            var revision = ++_loginPageChangeRevision;
+            CancelLoginPageSwap();
+
             var pageNew = GetLoginPage(kind);
 
-            if (!anim)
+            var swapDelay = anim && IsLoaded && !AnimationService.IsInstant
+                ? AnimationService.ScaleDuration(
+                    TimeSpan.FromMilliseconds(LoginPageChangeSwapMilliseconds))
+                : TimeSpan.Zero;
+            if (swapDelay <= TimeSpan.Zero)
             {
-                SwapLoginPage(pageNew);
-                _loginPageCurrent = kind;
+                SwapLoginPage(pageNew, kind, revision, fadeIn: false);
                 return;
             }
 
             AnimationService.Run(
-                new List<IAnimation>
-                {
-                    new OpacityAnimation(
-                        _panLogin,
-                        -_panLogin.Opacity,
-                        100,
-                        ease: new FluentEaseOut()),
-                    new ActionAnimation(() => SwapLoginPage(pageNew), 100),
-                    new OpacityAnimation(
-                        _panLogin,
-                        1d - _panLogin.Opacity,
-                        100,
-                        120,
-                        new FluentEaseIn())
-                },
-                "FrmLogin PageChange");
-            _loginPageCurrent = kind;
+                new OpacityAnimation(
+                    _panLogin,
+                    -_panLogin.Opacity,
+                    LoginPageChangeSwapMilliseconds,
+                    ease: new FluentEaseOut()),
+                LoginPageChangeAnimationName);
+
+            // 内容切换由独立的 UI 定时器驱动，不依赖动画帧回调；
+            // 即使动画被取消或帧源卡顿，页面也一定会被挂载并恢复不透明度。
+            var timer = new DispatcherTimer
+            {
+                Interval = swapDelay
+            };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (!ReferenceEquals(_loginPageSwapTimer, timer))
+                    return;
+                _loginPageSwapTimer = null;
+                _loginPagePending = LaunchPageKind.None;
+                if (revision != _loginPageChangeRevision)
+                    return;
+                SwapLoginPage(pageNew, kind, revision, fadeIn: true);
+            };
+            _loginPageSwapTimer = timer;
+            _loginPagePending = kind;
+            timer.Start();
         }
         catch (Exception ex)
         {
+            CancelLoginPageSwap();
+            _panLogin.Opacity = 1d;
             LauncherCommon.Log(
                 ex,
                 Lang.Text(
@@ -496,14 +553,93 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
         }
     }
 
-    private void SwapLoginPage(Control pageNew)
+    private void SwapLoginPage(Control pageNew, LaunchPageKind kind, int revision, bool fadeIn)
     {
+        if (revision != _loginPageChangeRevision)
+            return;
+
+        AnimationService.CancelAnimationByName(LoginPageChangeAnimationName);
         AnimationService.BeginControl();
-        _panLogin.Opacity = 1d;
-        _panLogin.Children.Clear();
-        _panLogin.Children.Add(pageNew);
-        (pageNew as ILoginPage)?.Reload();
-        AnimationService.EndControl();
+        try
+        {
+            _panLogin.Opacity = 1d;
+            _panLogin.Children.Clear();
+            _panLogin.Children.Add(pageNew);
+            _loginPageCurrent = kind;
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log(ex, $"挂载登录页面失败：{kind}", LauncherLogLevel.Hint);
+            return;
+        }
+        finally
+        {
+            _panLogin.Opacity = 1d;
+            AnimationService.EndControl();
+        }
+
+        try
+        {
+            (pageNew as ILoginPage)?.Reload();
+        }
+        catch (Exception ex)
+        {
+            // 页面刷新失败不应把已经挂载的内容留在透明或半透明状态
+            LauncherCommon.Log(ex, $"刷新登录页面失败：{kind}", LauncherLogLevel.Hint);
+        }
+
+        if (fadeIn)
+            StartLoginPageFadeIn(revision);
+    }
+
+    private void StartLoginPageFadeIn(int revision)
+    {
+        try
+        {
+            var duration = AnimationService.ScaleDuration(
+                TimeSpan.FromMilliseconds(LoginPageFadeInMilliseconds));
+            if (duration <= TimeSpan.Zero || !IsLoaded)
+            {
+                _panLogin.Opacity = 1d;
+                return;
+            }
+
+            _panLogin.Opacity = 0d;
+            AnimationService.Run(
+                new OpacityAnimation(
+                    _panLogin,
+                    1d,
+                    LoginPageFadeInMilliseconds,
+                    ease: new FluentEaseIn()),
+                LoginPageFadeInAnimationName);
+
+            // 兜底：即使淡入动画被取消或帧源卡顿，也一定会恢复为完全可见
+            var timer = new DispatcherTimer
+            {
+                Interval = duration + TimeSpan.FromMilliseconds(LoginPageFadeInSafetyMilliseconds)
+            };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (!ReferenceEquals(_loginPageFadeInTimer, timer))
+                    return;
+                _loginPageFadeInTimer = null;
+                if (revision != _loginPageChangeRevision)
+                    return;
+                AnimationService.CancelAnimationByName(LoginPageFadeInAnimationName);
+                _panLogin.Opacity = 1d;
+            };
+            _loginPageFadeInTimer = timer;
+            timer.Start();
+        }
+        catch (Exception ex)
+        {
+            _loginPageFadeInTimer?.Stop();
+            _loginPageFadeInTimer = null;
+            AnimationService.CancelAnimationByName(LoginPageFadeInAnimationName);
+            _panLogin.Opacity = 1d;
+            LauncherCommon.Log(ex, "启动登录页面淡入动画失败", LauncherLogLevel.Hint);
+        }
     }
 
     #endregion
