@@ -20,7 +20,7 @@ public sealed partial class HintViewModel : ObservableObject
 
     public bool Log => Request.Log;
 
-    /// <summary>显示时长（毫秒），未指定时按正文长度估算。</summary>
+    /// <summary>真实停留时长（毫秒）；与原版 PCL 一致，不随动画倍速变化。未指定时按正文长度估算。</summary>
     public double DisplayDuration => Request.Duration ?? 800d + Math.Clamp(Message.Length, 5d, 23d) * 180d;
 
     /// <summary>图标（lucide 路径）。</summary>

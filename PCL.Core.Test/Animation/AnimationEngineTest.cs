@@ -131,10 +131,84 @@ public sealed class AnimationEngineTest
     [TestMethod]
     public void SpeedMappingMatchesLegacyCurve()
     {
-        Assert.AreEqual(0d, AnimationService.MapSpeedValue(0));
+        Assert.AreEqual(0.1d, AnimationService.MapSpeedValue(0), 1e-6d);
         Assert.AreEqual(1d, AnimationService.MapSpeedValue(9), 1e-6d);
         Assert.AreEqual(3d, AnimationService.MapSpeedValue(29), 1e-6d);
         Assert.AreEqual(200d, AnimationService.MapSpeedValue(30), 1e-6d);
+    }
+
+    [TestMethod]
+    public void SpeedScalesTotalFramesInversely()
+    {
+        var owner = new NumberOwner
+        {
+            Value = 0d
+        };
+        var target = CreateTarget(owner);
+
+        AnimationService.Speed = 2d;
+        var fast = new DoubleFromToAnimation
+        {
+            From = 0d,
+            HasFrom = true,
+            To = 10d,
+            Duration = TimeSpan.FromSeconds(1),
+            Easing = new LinearEasing()
+        };
+        fast.PrepareForTest(target);
+        Assert.AreEqual(30, fast.TotalFrames);
+
+        AnimationService.Speed = 0.5d;
+        var slow = new DoubleFromToAnimation
+        {
+            From = 0d,
+            HasFrom = true,
+            To = 10d,
+            Duration = TimeSpan.FromSeconds(1),
+            Easing = new LinearEasing()
+        };
+        slow.PrepareForTest(target);
+        Assert.AreEqual(120, slow.TotalFrames);
+    }
+
+    [TestMethod]
+    public void SpeedScalesClockSampledProgressInversely()
+    {
+        AssertClockProgress(2d, 250, 0.5d);
+        AssertClockProgress(0.5d, 250, 0.125d);
+    }
+
+    private static void AssertClockProgress(
+        double speed,
+        int simulatedMilliseconds,
+        double expectedProgress)
+    {
+        AnimationService.Speed = speed;
+        var owner = new NumberOwner
+        {
+            Value = 0d
+        };
+        var target = CreateTarget(owner);
+        var animation = new DoubleFromToAnimation
+        {
+            From = 0d,
+            HasFrom = true,
+            To = 10d,
+            Duration = TimeSpan.FromSeconds(1),
+            Easing = new LinearEasing()
+        };
+        animation.PrepareForTest(target);
+
+        // 回拨开始时间模拟已经过去的时间，避免依赖真实等待
+        var startStamp = Stopwatch.GetTimestamp()
+            - (long)(simulatedMilliseconds / 1000d * Stopwatch.Frequency);
+        animation.ArmClock(startStamp);
+
+        var frame = animation.ComputeNextFrame(target);
+        Assert.IsNotNull(frame);
+        frame.GetAction()();
+
+        Assert.AreEqual(expectedProgress * 10d, owner.Value, 0.05d);
     }
 
     private static ClrAnimatable<NumberOwner, double> CreateTarget(NumberOwner owner)

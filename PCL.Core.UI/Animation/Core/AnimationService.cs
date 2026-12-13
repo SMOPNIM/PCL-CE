@@ -67,10 +67,9 @@ public sealed class AnimationService : GeneralService
         _uiAccessProvider = null;
     }
 
+    /// <summary>把滑杆刻度映射为动画倍速；与原版 PCL 的 <c>AniSpeed</c> 一致，0 档为 0.1x，30 档为瞬间完成。</summary>
     public static double MapSpeedValue(int value)
     {
-        if (value <= 0) return 0d;
-
         return value >= 30
             ? 200d
             : Math.Clamp(value * 0.1d + 0.1d, 0.1d, 3d);

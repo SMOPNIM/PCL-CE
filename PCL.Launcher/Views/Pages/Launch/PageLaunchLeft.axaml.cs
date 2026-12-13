@@ -22,6 +22,7 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
     private const string LoginPageChangeAnimationName = "FrmLogin PageChange";
     private const string LoginPageFadeInAnimationName = "FrmLogin PageChange FadeIn";
     private const int LoginPageChangeSwapMilliseconds = 100;
+    private const int LoginPageFadeInDelayMilliseconds = 20;
     private const int LoginPageFadeInMilliseconds = 100;
     private const int LoginPageFadeInSafetyMilliseconds = 60;
 
@@ -597,7 +598,8 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
         try
         {
             var duration = AnimationService.ScaleDuration(
-                TimeSpan.FromMilliseconds(LoginPageFadeInMilliseconds));
+                TimeSpan.FromMilliseconds(
+                    LoginPageFadeInDelayMilliseconds + LoginPageFadeInMilliseconds));
             if (duration <= TimeSpan.Zero || !IsLoaded)
             {
                 _panLogin.Opacity = 1d;
@@ -610,7 +612,8 @@ public partial class PageLaunchLeft : MyPageLeft, IShellShortcutTarget
                     _panLogin,
                     1d,
                     LoginPageFadeInMilliseconds,
-                    ease: new FluentEaseIn()),
+                    LoginPageFadeInDelayMilliseconds,
+                    new FluentEaseIn()),
                 LoginPageFadeInAnimationName);
 
             // 兜底：即使淡入动画被取消或帧源卡顿，也一定会恢复为完全可见

@@ -15,6 +15,6 @@ public sealed record HintRequest
     /// <summary>自定义图标（lucide 路径），为空时按 <see cref="Kind" /> 取默认图标。</summary>
     public string? Icon { get; init; }
 
-    /// <summary>自定义显示时长（毫秒），为空时按正文长度自动计算。</summary>
+    /// <summary>自定义真实停留时长（毫秒），为空时按正文长度自动计算；不随动画倍速变化。</summary>
     public double? Duration { get; init; }
 }

@@ -180,16 +180,11 @@ public class MyToast : Border
 
     public bool IsDismissing { get; private set; }
 
-    private double DisplayDuration
-    {
-        get
-        {
-            var speed = AnimationService.Speed;
-            if (speed <= 0d) return 0d;
-            if (speed >= 200d) return Hint.DisplayDuration;
-            return Hint.DisplayDuration * speed;
-        }
-    }
+    /// <summary>
+    ///     提示停留的真实时长；与原版 PCL 一致，不随动画倍速变化。
+    ///     进度条动画按动画时钟计时，启动时再乘以倍速。
+    /// </summary>
+    private double DwellDuration => Math.Max(1d, Hint.DisplayDuration);
 
     private string ShowKey => $"Toast Show {Uuid}";
 
@@ -216,7 +211,7 @@ public class MyToast : Border
     #region 显示与关闭
 
     /// <summary>
-    ///     入场：从右侧滑入、高度展开、淡入，同时启动倒计时与进度条收缩。
+    ///     入场：自左侧滑入、高度展开、淡入，同时启动倒计时与进度条收缩。
     /// </summary>
     public void Show()
     {
@@ -250,24 +245,38 @@ public class MyToast : Border
         }
 
         Opacity = 0d;
-        Height = 0d;
-        RenderTransform = new TranslateTransform(60d, 0d);
+        // 与原版一致：首条提示直接使用目标高度，后面的提示才做高度展开
+        var animateHeight = Parent is Panel parent
+            && parent.Children.OfType<MyToast>().Count() > 1;
+        Height = animateHeight ? 0d : _targetHeight;
+        // 原版提示条从左侧 50px 处滑入；控件改为右下对齐后方向不变
+        RenderTransform = new TranslateTransform(-50d, 0d);
 
-        AnimationService.Run(
-            new List<IAnimation>
-            {
-                new TranslateXAnimation(
-                    this,
-                    -60d,
-                    ease: new FluentEaseOut()),
+        var animations = new List<IAnimation>
+        {
+            // 与原版一致：前 400ms 弹性滑入，叠加一段 200ms 的平滑收尾
+            new TranslateXAnimation(
+                this,
+                30d,
+                400,
+                ease: new ElasticEaseOut(EasePower.Weak)),
+            new TranslateXAnimation(
+                this,
+                20d,
+                200,
+                ease: new FluentEaseOut()),
+            new OpacityAnimation(this, 1d, 100)
+        };
+        if (animateHeight)
+            animations.Insert(
+                2,
                 new HeightAnimation(
                     this,
                     _targetHeight,
                     150,
-                    ease: new FluentEaseOut()),
-                new OpacityAnimation(this, 1d, 100)
-            },
-            ShowKey);
+                    ease: new FluentEaseOut()));
+
+        AnimationService.Run(animations, ShowKey);
 
         RestartHide();
     }
@@ -323,7 +332,7 @@ public class MyToast : Border
     }
 
     /// <summary>
-    ///     立即关闭：右滑、淡出后移除。
+    ///     立即关闭：向左滑出、淡出后移除。
     /// </summary>
     public void Dismiss()
     {
@@ -337,6 +346,8 @@ public class MyToast : Border
             return;
 
         IsDismissing = true;
+        // 与原版一致：退场一开始就退出“可强调”状态，后续相同提示会重新排队
+        Hint.IsDismissing = true;
         _isDragging = false;
         _dragPending = false;
         ReleasePointerCapture();
@@ -356,17 +367,23 @@ public class MyToast : Border
             {
                 new TranslateXAnimation(
                     this,
-                    60d,
-                    150,
+                    -50d,
+                    200,
                     ease: new FluentEaseIn()),
-                new OpacityAnimation(this, -1d, 100),
+                new OpacityAnimation(this, -1d, 150, ease: new FluentEaseIn()),
+                new HeightAnimation(
+                    this,
+                    -_targetHeight,
+                    100,
+                    ease: new FluentEaseOut(),
+                    after: true),
                 new ActionAnimation(RemoveSelf, true)
             },
             DismissKey);
     }
 
     /// <summary>
-    ///     倒计时结束后的退场：右滑、淡出、高度收拢后移除。
+    ///     倒计时结束后的退场：向左滑出、淡出、高度收拢后移除。
     /// </summary>
     private void BeginHideAnimation()
     {
@@ -374,6 +391,7 @@ public class MyToast : Border
             return;
 
         IsDismissing = true;
+        Hint.IsDismissing = true;
         PauseProgress();
 
         if (!FeedbackAnimation.CanAnimate(this))
@@ -387,7 +405,7 @@ public class MyToast : Border
             {
                 new TranslateXAnimation(
                     this,
-                    60d,
+                    -50d,
                     200,
                     ease: new FluentEaseIn()),
                 new OpacityAnimation(this, -1d, 150),
@@ -427,8 +445,9 @@ public class MyToast : Border
 
     private void RestartHide()
     {
-        StartProgressAnimation(Math.Max(1d, DisplayDuration));
-        RestartHideTimer(Math.Max(1d, DisplayDuration));
+        var duration = DwellDuration;
+        StartProgressAnimation(duration);
+        RestartHideTimer(duration);
     }
 
     private void RestartHideTimer(double durationMs)
@@ -450,13 +469,15 @@ public class MyToast : Border
 
     #region 进度条
 
-    /// <summary>进度条按显示时长线性收缩；动画关闭时直接归零。</summary>
+    /// <summary>
+    ///     进度条按真实显示时长线性收缩；动画时钟按倍速推进，因此传入动画的时长要乘以倍速。
+    /// </summary>
     private void StartProgressAnimation(double durationMs)
     {
         AnimationService.CancelAnimationByName(ProgressKey);
         _progressTotalMs = Math.Max(1d, durationMs);
 
-        if (!FeedbackAnimation.CanAnimate(this))
+        if (!FeedbackAnimation.CanAnimate(this) || AnimationService.IsInstant)
         {
             _progressBar.Width = 0d;
             return;
@@ -472,11 +493,14 @@ public class MyToast : Border
         _progressBar.HorizontalAlignment = HorizontalAlignment.Left;
         _progressBar.Width = width;
 
+        var animationMs = Math.Max(
+            1,
+            (int)Math.Round(_progressTotalMs * AnimationService.Speed));
         AnimationService.Run(
             new DoubleAnimation(
                 delta => _progressBar.Width = Math.Max(0d, _progressBar.Width + delta),
                 -width,
-                (int)Math.Round(_progressTotalMs),
+                animationMs,
                 ease: new LinearEasing()),
             ProgressKey);
     }
@@ -496,11 +520,20 @@ public class MyToast : Border
             return;
 
         AnimationService.CancelAnimationByName(ProgressKey);
+        if (AnimationService.IsInstant)
+        {
+            _progressBar.Width = 0d;
+            return;
+        }
+
+        var animationMs = Math.Max(
+            1,
+            (int)Math.Round(remainingMs * AnimationService.Speed));
         AnimationService.Run(
             new DoubleAnimation(
                 delta => _progressBar.Width = Math.Max(0d, _progressBar.Width + delta),
                 -current,
-                (int)Math.Round(remainingMs),
+                animationMs,
                 ease: new LinearEasing()),
             ProgressKey);
     }

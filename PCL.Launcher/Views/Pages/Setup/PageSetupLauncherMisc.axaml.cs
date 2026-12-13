@@ -317,7 +317,8 @@ public partial class PageSetupLauncherMisc : MyPageRight, ISetupResetPage
     {
         var tick = Convert.ToInt32(value);
         if (tick > 29) return Lang.Text("Common.Action.Close");
-        return Lang.Number(Math.Round(tick / 10d + 0.1d, 1), "N1") + "x";
+        // 与原版一致：1x、0.5x、2.5x，不在整数倍速后补 .0
+        return Lang.Number(Math.Round(tick / 10d + 0.1d, 1), "0.#") + "x";
     }
 
     #region 停止使用 PCL CE

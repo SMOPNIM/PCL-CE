@@ -6,7 +6,7 @@ namespace PCL.UI.Controls;
 
 /// <summary>
 ///     输入/选择控件共用的动画接线：颜色、透明度、尺寸与缩放过渡。
-///     动画关闭（<c>Config.Debug.AnimationSpeed = 0</c>）、控件尚未加载或页面正在切换时
+///     动画关闭（<c>Config.Debug.AnimationSpeed = 30</c>）、控件尚未加载或页面正在切换时
 ///     直接写入终值，不启动动画组。
 /// </summary>
 internal static class InputAnimation

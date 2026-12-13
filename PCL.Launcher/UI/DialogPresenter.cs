@@ -19,6 +19,7 @@ namespace PCL.UI;
 public sealed class DialogPresenter : IDialogPresenter
 {
     private const int FadeOutMilliseconds = 150;
+    private const int MaskFadeMilliseconds = 200;
     private const string DialogHostName = "PanDialogHost";
     private const string DialogScrollName = "SclDialogHost";
     private const string MaskAnimationKey = "Dialog Mask";
@@ -295,13 +296,13 @@ public sealed class DialogPresenter : IDialogPresenter
         entry.View.PlayExitAnimation();
         // 队列里还有下一个弹窗时保留遮罩，避免连续弹窗之间露出底层页面。
         if (!DialogService.Instance.HasPending)
-            _AnimateMask(false, false);
+            _AnimateMask(false, false, 30);
 
         if (_layer is null)
             _FinishClosing();
 
         if (_closing is not null)
-            _StartReleaseTimer(FadeOutMilliseconds + 100);
+            _StartReleaseTimer(_GetFadeDuration(MaskFadeMilliseconds + 30) + 100);
     }
 
     private void _StartReleaseTimer(int milliseconds)
@@ -401,7 +402,7 @@ public sealed class DialogPresenter : IDialogPresenter
 
     private void _PlayExitAndRemove(OverlayDialog entry)
     {
-        var duration = _GetFadeDuration(150);
+        var duration = _GetFadeDuration(FadeOutMilliseconds);
         var removed = false;
 
         entry.View.PlayExitAnimation(Remove);
@@ -439,7 +440,7 @@ public sealed class DialogPresenter : IDialogPresenter
     }
 
     /// <summary>按目标透明度播放遮罩层淡入淡出；动画关闭或控件未接入视觉树时直接跳到终值。</summary>
-    private void _AnimateMask(bool warn, bool show)
+    private void _AnimateMask(bool warn, bool show, int delay = 0)
     {
         if (_mask is not { } mask) return;
 
@@ -449,9 +450,7 @@ public sealed class DialogPresenter : IDialogPresenter
                 ? new NColor(80d, 0d, 0d, 140d)
                 : new NColor(0d, 0d, 0d, 90d)
             : new NColor(0d, 0d, 0d, 0d);
-        var duration = _GetFadeDuration(200);
-
-        if (duration <= 0 || !_CanAnimate(mask))
+        if (!_CanAnimate(mask))
         {
             _SetMaskColor(
                 (byte)Math.Round(target.A),
@@ -469,8 +468,9 @@ public sealed class DialogPresenter : IDialogPresenter
                     mask,
                     Border.BackgroundProperty,
                     target - current,
-                    duration,
-                    ease: new FluentEaseOut())
+                    MaskFadeMilliseconds,
+                    delay,
+                    show ? new LinearEasing() : new FluentEaseOut(EasePower.Weak))
             },
             MaskAnimationKey);
     }

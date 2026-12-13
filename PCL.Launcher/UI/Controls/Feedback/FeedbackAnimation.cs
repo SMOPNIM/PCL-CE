@@ -7,7 +7,7 @@ namespace PCL.UI.Controls;
 /// <summary>
 ///     反馈类控件（MyHint / MyToast / MyLoading，AN-3c）共用的动画辅助。
 ///     与按钮族保持同一套判断：控件已加载、存在 TopLevel、页面切换未抑制动画，
-///     且 <c>Config.Debug.AnimationSpeed != 0</c>；关闭动画时调用方直接落到终值。
+///     且动画服务已启用（0 档对应原版的 0.1x，30 档为瞬间完成）；关闭动画时调用方直接落到终值。
 /// </summary>
 internal static class FeedbackAnimation
 {
