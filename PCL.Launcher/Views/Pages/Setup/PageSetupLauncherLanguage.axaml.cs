@@ -169,6 +169,9 @@ public partial class PageSetupLauncherLanguage : MyPageRight, ISetupResetPage
                 value,
                 StringComparison.OrdinalIgnoreCase))
             return;
+        // 先同步视图模型的索引：写入配置会同步触发 LanguageChanged，
+        // 届时 SelectedIndex 绑定会以视图模型中的旧索引重新求值并把选择改回去。
+        ViewModel.UiLanguageIndex = ComboUiLanguage.SelectedIndex;
         Config.Preference.Localization.Language = value;
         HintService.Show(Hints.Success(Lang.Text("Setup.Language.Changed"), false));
         Dispatcher.UIThread.Post(Reload);
@@ -184,6 +187,7 @@ public partial class PageSetupLauncherLanguage : MyPageRight, ISetupResetPage
                 value,
                 StringComparison.OrdinalIgnoreCase))
             return;
+        ViewModel.FormatCultureIndex = ComboUiFormatCulture.SelectedIndex;
         Config.Preference.Localization.FormatCulture = value;
         HintService.Show(Hints.Success(Lang.Text("Setup.Language.Changed"), false));
         Dispatcher.UIThread.Post(Reload);
