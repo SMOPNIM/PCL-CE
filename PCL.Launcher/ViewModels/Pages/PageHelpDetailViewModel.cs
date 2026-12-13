@@ -10,6 +10,8 @@ using PCL.Core.UI.Hints;
 using PCL.Core.Utils.Secret;
 using PCL.Core.ViewModel;
 using PCL.Views.Pages;
+using PCL.Views.Pages.Homepage;
+using PCL.Views.Pages.Tools;
 
 namespace PCL;
 
@@ -202,8 +204,8 @@ public partial class PageHelpDetailViewModel : ViewModelBase
                 match.Groups[1].Value,
                 match.Groups[2].Success ? match.Groups[2].Value : ""));
         text = text
-            .Replace("{hint}", Lang.Text("Tools.Test.CeNotice"))
-            .Replace("{cave}", Lang.Text("Tools.Test.CeNotice"));
+            .Replace("{hint}", HomepageHints.GetRandomHint())
+            .Replace("{cave}", EchoCaveData.GetRandomCave());
         return text;
     }
 }

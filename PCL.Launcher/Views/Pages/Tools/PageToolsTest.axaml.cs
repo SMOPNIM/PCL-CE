@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using PCL.Core.App;
@@ -21,11 +23,14 @@ using PCL.UI.Controls;
 namespace PCL.Views.Pages.Tools;
 
 /// <summary>
-/// 测试工具页：常用工具（清理垃圾、今日人品、启动次数、创建快捷方式、手动崩溃）、 自定义下载、正版玩家皮肤下载、服务器查询、自定义成就图片与皮肤头像生成器。
+/// 测试工具页：常用工具（清理垃圾、内存优化、今日人品、千万别点、启动次数、创建快捷方式、手动崩溃）、回声洞、
+/// 自定义下载、正版玩家皮肤下载、服务器查询、自定义成就图片与皮肤头像生成器。
 /// 自定义下载走统一的下载管线，皮肤与成就图片通过联网接口获取，头像在本地由皮肤贴图裁切生成。
 /// </summary>
 public partial class PageToolsTest : MyPageRight
 {
+    private bool _caveAnimating;
+
     public PageToolsTest()
     {
         InitializeComponent();
@@ -96,6 +101,73 @@ public partial class PageToolsTest : MyPageRight
     public static PageToolsTest? Current { get; private set; }
 
     public PageToolsTestViewModel ViewModel { get; } = new();
+
+    private async void CaveClickArea_OnPointerReleased(
+        object? sender,
+        PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton != MouseButton.Left || _caveAnimating)
+            return;
+
+        _caveAnimating = true;
+        try
+        {
+            var newText = EchoCaveData.GetRandomCave();
+            // 先让占位文本撑满新留言的高度，逐字显示时卡片就不会反复收缩、抖动。
+            // 闪烁阶段仍显示原留言，闪烁结束后再切换成新留言。
+            LabCavePlaceholder.Text = newText;
+            LabCave.Opacity = 1d;
+            await FlickerCaveAsync();
+            await Task.Delay(145);
+
+            LabCave.Text = string.Empty;
+            LabCave.Opacity = 1d;
+            var elements = StringInfo.GetTextElementEnumerator(newText);
+            var shown = new StringBuilder();
+            while (elements.MoveNext())
+            {
+                shown.Append(elements.GetTextElement());
+                LabCave.Text = shown.ToString();
+                await Task.Delay(60);
+            }
+
+            LabCave.Text = newText;
+            LabCavePlaceholder.Text = newText;
+            LabCave.Opacity = 1d;
+        }
+        finally
+        {
+            _caveAnimating = false;
+        }
+    }
+
+    /// <summary>复刻原版回声洞的闪烁节奏：先快速熄灭再逐级回亮，随后重新逐字显示留言。</summary>
+    private async Task FlickerCaveAsync()
+    {
+        LabCave.Opacity = 0d;
+        await Task.Delay(30);
+        LabCave.Opacity = 1d;
+        await Task.Delay(5);
+        LabCave.Opacity = 0d;
+        await Task.Delay(40);
+        LabCave.Opacity = 0.9d;
+        await Task.Delay(10);
+        LabCave.Opacity = 0d;
+        await Task.Delay(30);
+        LabCave.Opacity = 0.8d;
+        await Task.Delay(20);
+        LabCave.Opacity = 0d;
+        await Task.Delay(30);
+        LabCave.Opacity = 0.7d;
+        await Task.Delay(15);
+        LabCave.Opacity = 0d;
+        await Task.Delay(25);
+        LabCave.Opacity = 0.5d;
+        await Task.Delay(15);
+        LabCave.Opacity = 0d;
+        await Task.Delay(25);
+        LabCave.Opacity = 0d;
+    }
 
     private void RefreshDownloadButtons()
     {

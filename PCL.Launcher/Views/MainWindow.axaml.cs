@@ -29,6 +29,14 @@ public partial class MainWindow : Window
     private readonly TitleBar _titleBar;
     private bool _leftWidthUpdateQueued;
 
+    internal WindowStateStore StateStore { get; }
+
+    /// <summary>立即清理“千万别点”留下的窗口与主题效果。</summary>
+    internal void ResetDontClickEffects()
+    {
+        DontClickEffects.Reset(this);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -38,7 +46,7 @@ public partial class MainWindow : Window
         IsHitTestVisible = false;
         PanRoot.Opacity = 0d;
 
-        _ = new WindowStateStore(this);
+        StateStore = new WindowStateStore(this);
         ApplyDebugWindowSize();
 
         _titleBar = TitleBar;
@@ -296,6 +304,7 @@ public partial class MainWindow : Window
 
     private void OnClosed()
     {
+        DontClickEffects.Reset(this);
         PageRouter.Navigated -= OnNavigated;
         PageRouter.PageHostSwapped -= OnPageHostSwapped;
         LocalizationService.LanguageChanged -= OnLanguageChangedForLeftWidth;

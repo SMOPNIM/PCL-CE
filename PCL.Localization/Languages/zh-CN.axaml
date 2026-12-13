@@ -2345,6 +2345,7 @@
     <sys:String x:Key="Minecraft.Launch.Stage.GetArguments">获取启动参数</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.GetJava">获取 Java</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.Login">登录</sys:String>
+    <sys:String x:Key="Minecraft.Launch.Stage.MemoryOptimize">内存优化</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.PreLaunch">预启动处理</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.Root">Minecraft 启动</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.StartProcess">启动进程</sys:String>
@@ -2846,6 +2847,11 @@
     <sys:String x:Key="Setup.Launch.Memory.Initial.ToolTip">游戏启动时预先分配的堆内存大小，可以低于最大堆（-Xmx）。设为 0 表示不主动设置，由 JVM 自行决定。仅在手动配置内存分配时生效，启用“锁定内存分配”时不生效。</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Max">最大内存（-Xmx）</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Max.ToolTip">游戏可使用的最大堆内存大小</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize">启动游戏前进行内存优化</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.ToolTip">内存优化能将当前物理内存占用降低约 1/3，不仅限于 MC！&#xA;如果使用机械硬盘，这还可能会导致一小段时间的严重卡顿。&#xA;使用 --memory 参数启动 PCL CE 可以静默执行内存优化。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Admin">每次启动游戏，PCL CE 都需要申请管理员权限以进行内存优化。&#xA;若想自动授予权限，可以右键 PCL CE，打开 属性 → 兼容性 → 以管理员身份运行此程序。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Message">内存优化会显著延长启动耗时，建议仅在内存不足时开启。&#xA;如果你在使用机械硬盘，这还可能导致一小段时间的严重卡顿。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Title">提醒</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.SuffixAvailable">可用 {0} GiB</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.SuffixBoth">初始 {0} GiB，可用 {1} GiB</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.SuffixInitial">初始 {0} GiB</sys:String>
@@ -3517,7 +3523,9 @@
 
     <!-- Tools.Test -->
 
-    <sys:String x:Key="Tools.Test.CeNotice">为便于维护，PCL CE 中不包含百宝箱功能……</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Initial">反复点击这里可以查看 PCL CE 作者与各位沙雕网友乱七八糟的留言！</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Submit">投稿</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Title">回声洞</sys:String>
     <sys:String x:Key="Tools.Test.Crash.ManualCrash">手动崩溃</sys:String>
     <sys:String x:Key="Tools.Test.Crash.Title">崩溃测试</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Checking">开始环境检查……</sys:String>
@@ -3526,9 +3534,22 @@
     <sys:String x:Key="Tools.Test.Dependency.Package.D3DMappingLayers">OpenGL 兼容包</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Package.WebpImageExtension">WebP 组件包</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Title">依赖检查</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.ResetHint">已还原“千万别点”造成的效果。</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Title">千万别点</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Content">PCL CE 作者不会受理由于点击千万别点造成的任何 Bug。&#xA;这是最后的警告，是否继续操作？</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Epilepsy">当暴露在点击确定后的场景时，有极小部分人群会引发癫痫。这种情形可能是由于某些未查出的癫痫症状引起，即使该人员并没有患癫痫病史也有可能造成此类病症。如果您的家人或任何家庭成员曾有过类似症状，请在点击确定前咨询您的医生或医师。如果您在稍后出现任何症状，包括头晕、目眩、眼部或肌肉抽搐、失去意识、失去方向感、抽搐或出现任何自己无法控制的动作，请立即关闭 PCL CE 并咨询您的医生或医师。&#xA;这是最后的警告，是否继续操作？</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Title">警告</sys:String>
     <sys:String x:Key="Tools.Test.Error.OperationFailed">测试工具操作失败。请查看错误详情。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Message">PCL CE 已经为你启动了 {0} 次游戏了。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Title">查看启动计数</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AdminRequired">获取管理员权限失败，请尝试右键 PCL CE，选择“以管理员身份运行”！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AlreadyBest">内存优化完成，已经优化到了最佳状态，目前剩余内存 {0}！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AlreadyRunning">内存优化尚未结束，请稍等！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Failed">内存优化失败，请查看日志了解详情。</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Running">正在进行内存优化……</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Success">内存优化完成，可用内存增加了 {0}，目前剩余内存 {1}！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Title">内存优化</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.ToolTip">将物理内存占用降低约 1/3，不仅限于 Minecraft。&#xA;如果使用机械硬盘，这可能会导致一小段时间的严重卡顿。&#xA;使用 --memory 参数启动 PCL CE 可以静默执行内存优化。</sys:String>
     <sys:String x:Key="Tools.Test.ServerQuery.Title">瞅眼服务器</sys:String>
     <sys:String x:Key="Tools.Test.Title">百宝箱</sys:String>
 
@@ -3630,7 +3651,7 @@
     <sys:String x:Key="Update.Action">更新</sys:String>
     <sys:String x:Key="Update.Available">启动器有新版本可用（{0} -&gt; {1}）&#xA;是否立即更新？</sys:String>
     <sys:String x:Key="Update.Check.Failed">无法获取最新版本信息，请检查网络连接</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用来自 PCL-Community 的 PCL CE，遇到问题请不要向原版仓库反馈！&#xA;PCL-Community 及其成员与龙腾猫跃无从属关系，且均不会为您的使用做担保。&#xA;&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;&#xA;该版本与原版的特性区别：&#xA;- 主题切换：仅部分固定蓝色系主题，没有计划新增其它主题。&#xA;- 百宝箱：缺失部分原版中的内容（回声洞、千万别点）。&#xA;&#xA;此提示会在启动器更新后展示一次。</sys:String>
+    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用来自 PCL-Community 的 PCL CE，遇到问题请不要向原版仓库反馈！&#xA;PCL-Community 及其成员与龙腾猫跃无从属关系，且均不会为您的使用做担保。&#xA;&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;如果你是意外下载的 PCL CE，建议下载原版 PCL 使用。&#xA;&#xA;该版本与原版的特性区别：&#xA;- 主题切换：仅部分固定蓝色系主题，没有计划新增其它主题。&#xA;&#xA;此提示会在启动器更新后展示一次。</sys:String>
     <sys:String x:Key="Update.CommunityNotice.Confirm">我知道了</sys:String>
     <sys:String x:Key="Update.CommunityNotice.Title">PCL CE 版本说明</sys:String>
     <sys:String x:Key="Update.Error.FetchFailed">获取启动器更新失败，请检查网络连接</sys:String>

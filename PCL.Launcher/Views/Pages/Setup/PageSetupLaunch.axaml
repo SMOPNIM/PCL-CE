@@ -224,7 +224,7 @@
                                VerticalAlignment="Stretch" />
                     <Grid Margin="0,0,0,3"
                           ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto">
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                         <ui:MyRadioBox x:Name="RadioRamType0"
                                        Grid.Row="0"
                                        Width="110"
@@ -264,6 +264,15 @@
                                      Value="{Binding CustomInitialMemorySize, Mode=TwoWay}"
                                      IsEnabled="{Binding RamInitialCustomEnabled}"
                                      ToolTip.Tip="{loc:Loc Setup.Launch.Memory.Initial.ToolTip}" />
+                        <ui:MyCheckBox x:Name="CheckArgumentRam"
+                                       Grid.Row="4"
+                                       Grid.ColumnSpan="2"
+                                       Height="22"
+                                       Margin="0,9,0,3"
+                                       HorizontalAlignment="Left"
+                                       Text="{loc:Loc Setup.Launch.Memory.Optimize}"
+                                       Checked="{Binding ArgumentRam, Mode=TwoWay}"
+                                       ToolTip.Tip="{loc:Loc Setup.Launch.Memory.Optimize.ToolTip}" />
                     </Grid>
 
                     <Grid x:Name="PanRamDisplay"

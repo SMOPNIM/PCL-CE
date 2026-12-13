@@ -51,6 +51,7 @@ public sealed class PlatformArchitectureTest
             "Platform/PlatformDetector.cs",
             "Utils/OS/EnvironmentInterop.cs",
             "Utils/OS/KernelInterop.cs",
+            "Utils/OS/MemoryOptimizer.cs",
             "Utils/OS/ProcessInterop.cs",
             "Utils/OS/SystemInfo.cs",
             "Utils/OS/SystemPaths.cs",

@@ -2290,6 +2290,7 @@
     <sys:String x:Key="Minecraft.Launch.Stage.GetArguments">取得啟動參數</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.GetJava">取得 Java</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.Login">登入</sys:String>
+    <sys:String x:Key="Minecraft.Launch.Stage.MemoryOptimize">記憶體最佳化</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.PreLaunch">預啟動處理</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.Root">Minecraft 啟動</sys:String>
     <sys:String x:Key="Minecraft.Launch.Stage.StartProcess">啟動處理程式</sys:String>
@@ -2778,6 +2779,11 @@
     <sys:String x:Key="Setup.Launch.Memory.GameAllocation">遊戲分配</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Max">最大記憶體（-Xmx）</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Max.ToolTip">遊戲可使用的最大堆積記憶體大小</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize">啟動遊戲前進行記憶體最佳化</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.ToolTip">記憶體最佳化能將目前實體記憶體佔用降低約 1/3，不僅限於 MC！&#xA;如果使用機械硬碟，這還可能會導致一小段時間的嚴重卡頓。&#xA;使用 --memory 參數啟動 PCL CE 可以靜默執行記憶體最佳化。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Admin">每次啟動遊戲，PCL CE 都需要申請管理員權限以進行記憶體最佳化。&#xA;若想自動授予權限，可以右鍵 PCL CE，開啟 屬性 → 相容性 → 以管理員身分執行此程式。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Message">記憶體最佳化會顯著延長啟動耗時，建議僅在記憶體不足時開啟。&#xA;如果你在使用機械硬碟，這還可能導致一小段時間的嚴重卡頓。</sys:String>
+    <sys:String x:Key="Setup.Launch.Memory.Optimize.Warning.Title">提醒</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Initial">初始記憶體（-Xms）</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.Initial.ToolTip">遊戲啟動時預先分配的堆積記憶體大小，可以低於最大堆（-Xmx）。設為 0 表示不主動設定，由 JVM 自行決定。僅在手動配置記憶體分配時生效，啟用「鎖定記憶體分配」時不生效。</sys:String>
     <sys:String x:Key="Setup.Launch.Memory.SuffixBoth">初始 {0} GiB，可用 {1} GiB</sys:String>
@@ -3450,16 +3456,31 @@
 
     <!-- Tools.Test -->
 
-    <sys:String x:Key="Tools.Test.CeNotice">為便於維護，PCL CE 中不包含百寶箱功能……</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Initial">反覆點擊這裡可以查看 PCL CE 作者與各位沙雕網友亂七八糟的留言！</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Submit">投稿</sys:String>
+    <sys:String x:Key="Tools.Test.Cave.Title">回聲洞</sys:String>
     <sys:String x:Key="Tools.Test.Crash.ManualCrash">手動崩潰</sys:String>
     <sys:String x:Key="Tools.Test.Crash.Title">崩潰測試</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Checking">開始環境檢查……</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Later">稍後</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.MissingMessage">目前系統環境缺失軟體執行所需依賴"{0}"&#xA;&#xA;點擊確定開啟微軟應用商店安裝</sys:String>
     <sys:String x:Key="Tools.Test.Dependency.Title">依賴檢查</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.ResetHint">已還原「千萬別點」造成的效果。</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Title">千萬別點</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Content">PCL CE 作者不會受理由於點擊千萬別點造成的任何 Bug。&#xA;這是最後的警告，是否繼續操作？</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Epilepsy">當暴露在點擊確定後的場景時，有極小部分人群會引發癲癇。這種情形可能是由於某些未查出的癲癇症狀引起，即使該人員並沒有患癲癇病史也有可能造成此類病症。如果您的家人或任何家庭成員曾有過類似症狀，請在點擊確定前諮詢您的醫生或醫師。如果您在稍後出現任何症狀，包括頭暈、目眩、眼部或肌肉抽搐、失去意識、失去方向感、抽搐或出現任何自己無法控制的動作，請立即關閉 PCL CE 並諮詢您的醫生或醫師。&#xA;這是最後的警告，是否繼續操作？</sys:String>
+    <sys:String x:Key="Tools.Test.DontClick.Warning.Title">警告</sys:String>
     <sys:String x:Key="Tools.Test.Error.OperationFailed">測試工具操作失敗。請檢視錯誤詳情。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Message">PCL CE 已經為你啟動了 {0} 次遊戲了。</sys:String>
     <sys:String x:Key="Tools.Test.LaunchCount.Title">檢視啟動計數</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AdminRequired">取得管理員權限失敗，請嘗試右鍵 PCL CE，選擇「以管理員身分執行」！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AlreadyBest">記憶體優化完成，已經優化到了最佳狀態，目前剩餘記憶體 {0}！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.AlreadyRunning">記憶體優化尚未結束，請稍等！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Failed">記憶體優化失敗，請查看日誌了解詳情。</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Running">正在進行記憶體優化……</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Success">記憶體優化完成，可用記憶體增加了 {0}，目前剩餘記憶體 {1}！</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Title">記憶體優化</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.ToolTip">將實體記憶體佔用降低約 1/3，不僅限於 Minecraft。&#xA;如果使用機械硬碟，這可能會導致一小段時間的嚴重卡頓。&#xA;使用 --memory 參數啟動 PCL CE 可以靜默執行記憶體優化。</sys:String>
     <sys:String x:Key="Tools.Test.ServerQuery.Title">看眼伺服器</sys:String>
     <sys:String x:Key="Tools.Test.Title">百寶箱</sys:String>
 
@@ -3561,7 +3582,7 @@
     <sys:String x:Key="Update.Action">更新</sys:String>
     <sys:String x:Key="Update.Available">啟動器有新版本可用（{0} -&gt; {1}）&#xA;是否立即更新？</sys:String>
     <sys:String x:Key="Update.Check.Failed">無法取得最新版本資訊，請檢查網路連線</sys:String>
-    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用來自 PCL-Community 的 PCL CE，遇到問題請不要向原版儲存庫回饋！&#xA;PCL-Community 及其成員與龍騰貓躍無從屬關係，且均不會為您的使用做擔保。&#xA;&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;&#xA;該版本與原版的特性區別：&#xA;- 主題切換：僅部分固定藍色系主題，沒有計劃新增其他主題。&#xA;- 百寶箱：缺失部分原版中的內容（回聲洞、千萬別點）。&#xA;&#xA;此提示會在啟動器更新後展示一次。</sys:String>
+    <sys:String x:Key="Update.CommunityNotice.Body">你正在使用來自 PCL-Community 的 PCL CE，遇到問題請不要向原版儲存庫回饋！&#xA;PCL-Community 及其成員與龍騰貓躍無從屬關係，且均不會為您的使用做擔保。&#xA;&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;如果你是意外下載的 PCL CE，建議下載原版 PCL 使用。&#xA;&#xA;該版本與原版的特性區別：&#xA;- 主題切換：僅部分固定藍色系主題，沒有計劃新增其他主題。&#xA;&#xA;此提示會在啟動器更新後展示一次。</sys:String>
     <sys:String x:Key="Update.CommunityNotice.Confirm">我知道了</sys:String>
     <sys:String x:Key="Update.CommunityNotice.Title">PCL CE 版本說明</sys:String>
     <sys:String x:Key="Update.Error.FetchFailed">取得啟動器更新失敗，請檢查網路連線</sys:String>

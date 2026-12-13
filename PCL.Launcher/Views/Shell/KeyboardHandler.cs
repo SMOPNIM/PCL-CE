@@ -11,6 +11,7 @@ using PCL.Core.UI.Dialogs;
 using PCL.Navigation;
 using PCL.UI;
 using PCL.UI.Controls;
+using PCL.UI.SystemIntegration;
 
 namespace PCL.Views.Shell;
 
@@ -64,6 +65,15 @@ public sealed class KeyboardHandler
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F12
+            && e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            ResetDontClickEffects();
+            e.Handled = true;
+            return;
+        }
+
         // Alt 在 Windows 会激活系统菜单；macOS/Linux 的 Option/Alt 是正常输入修饰键。
         if (ApplicationRuntime.Current.Platform.Capabilities.SuppressAltMenu
             && e.Key is Key.LeftAlt or Key.RightAlt)
@@ -140,6 +150,17 @@ public sealed class KeyboardHandler
 
         PageRouter.Back();
         e.Handled = true;
+    }
+
+    private void ResetDontClickEffects()
+    {
+        if (_window is not MainWindow main)
+            return;
+
+        var wasActive = DontClickEffects.IsActive;
+        main.ResetDontClickEffects();
+        if (wasActive)
+            UiInteraction.Hint(Lang.Text("Tools.Test.DontClick.ResetHint"), NotificationType.Success);
     }
 
     private void ToggleHiddenInstances()

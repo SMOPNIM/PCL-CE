@@ -24,6 +24,7 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         Interval = TimeSpan.FromSeconds(1)
     };
 
+    private bool _argumentRamPrompting;
     private bool _isActive;
     private bool _loaded;
     private int _ramTextLeft = 2;
@@ -61,6 +62,7 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         RadioRamType1.Check += (_, _) => WriteRamType(1);
         SliderRamCustom.Change += (_, _) => RefreshRamVisual(false);
         SliderRamInitialCustom.Change += (_, _) => RefreshRamVisual(false);
+        CheckArgumentRam.Change += CheckArgumentRam_OnChange;
 
         BtnAdvanceJvmReset.Click += (_, _) => ResetJvmArgs();
         BtnSwitch.Click += (_, _) => SwitchToInstanceSetup();
@@ -165,6 +167,32 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
     }
 
     #region 确认框
+
+    private async void CheckArgumentRam_OnChange(object sender, bool user)
+    {
+        if (_syncing || !user || CheckArgumentRam.Checked != true || _argumentRamPrompting)
+            return;
+
+        _argumentRamPrompting = true;
+        try
+        {
+            if (!await ViewModel.ConfirmArgumentRamAsync())
+                ViewModel.ArgumentRam = false;
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ArgumentRam = false;
+            LauncherCommon.Log(
+                ex,
+                "内存优化提示显示失败",
+                LauncherLogLevel.Feedback,
+                userSummary: Lang.Text("Setup.Error.OperationFailed"));
+        }
+        finally
+        {
+            _argumentRamPrompting = false;
+        }
+    }
 
     private async void ComboArgumentIndie_OnSelectionChanged(
         object? sender,

@@ -11,6 +11,8 @@ namespace PCL;
 /// <summary>设置页面中「启动」页的视图模型。</summary>
 public partial class PageSetupLaunchViewModel : ViewModelBase
 {
+    [ObservableProperty] private bool _argumentRam = Config.Launch.ArgumentRam;
+
     [ObservableProperty] private bool _checkAdvanceRunWaitVisible;
 
     [ObservableProperty]
@@ -163,6 +165,7 @@ public partial class PageSetupLaunchViewModel : ViewModelBase
             CustomMemorySize = Config.Launch.CustomMemorySize;
             CustomInitialMemorySize = Config.Launch.CustomInitialMemorySize;
             LockMemory = Config.Launch.LockMemory;
+            ArgumentRam = Config.Launch.ArgumentRam;
             DisableJlw = SystemInfo.IsArm64System || Config.Launch.DisableJlw;
             DisableLF = Config.Launch.DisableLF;
             SetGpuPreference = Config.Launch.SetGpuPreference;
@@ -330,6 +333,23 @@ public partial class PageSetupLaunchViewModel : ViewModelBase
         return result.Button == 1;
     }
 
+    public async Task<bool> ConfirmArgumentRamAsync()
+    {
+        var message = Lang.Text("Setup.Launch.Memory.Optimize.Warning.Message");
+        if (!ProcessInterop.IsAdmin())
+            message += $"\n\n{Lang.Text("Setup.Launch.Memory.Optimize.Warning.Admin")}";
+
+        var result = await Dialog.ShowAsync(
+            new TextDialogRequest
+            {
+                Title = Lang.Text("Setup.Launch.Memory.Optimize.Warning.Title"),
+                Content = message,
+                Buttons = DialogButtons.OkCancel,
+                IsWarn = true
+            });
+        return result.Button == 1;
+    }
+
     public async Task<bool> ConfirmRendererAsync()
     {
         var result = await Dialog.ShowAsync(
@@ -380,6 +400,11 @@ public partial class PageSetupLaunchViewModel : ViewModelBase
     {
         RamType(MemoryAllocationMode);
         if (!_reloading) Config.Launch.LockMemory = value;
+    }
+
+    partial void OnArgumentRamChanged(bool value)
+    {
+        if (!_reloading) Config.Launch.ArgumentRam = value;
     }
 
     partial void OnDisableJlwChanged(bool value)

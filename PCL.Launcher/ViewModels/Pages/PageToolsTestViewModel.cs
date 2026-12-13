@@ -15,9 +15,13 @@ using PCL.Core.Platform;
 using PCL.Core.UI;
 using PCL.Core.UI.Dialogs;
 using PCL.Core.UI.Hints;
+using PCL.Core.Utils.OS;
 using PCL.Core.ViewModel;
 using PCL.Network;
+using PCL.UI;
 using PCL.UI.Controls;
+using PCL.UI.SystemIntegration;
+using PCL.Views;
 using PCL.Views.Pages.Tools;
 
 namespace PCL;
@@ -27,6 +31,8 @@ public partial class PageToolsTestViewModel : ViewModelBase
 {
     private bool _achievementBusy;
     private bool _achievementInputValid = true;
+    private bool _dontClickBusy;
+    private bool _memoryOptimizing;
     private Bitmap? _currentSkin;
     private string? _skinPath;
 
@@ -78,11 +84,16 @@ public partial class PageToolsTestViewModel : ViewModelBase
 
     [ObservableProperty] public partial string DownloadUrl { get; set; } = string.Empty;
 
+    [ObservableProperty] public partial bool DontClickVisible { get; set; } = true;
+
     [ObservableProperty] public partial Bitmap? GeneratedHead { get; set; }
 
     [ObservableProperty] public partial int HeadSizeIndex { get; set; }
 
     [ObservableProperty] public partial bool LaunchCountEnabled { get; set; } = true;
+
+    [ObservableProperty] public partial bool MemoryOptimizeVisible { get; set; } =
+        OperatingSystem.IsWindows();
 
     [ObservableProperty] public partial bool ShortcutEnabled { get; set; } = true;
 
@@ -140,6 +151,133 @@ public partial class PageToolsTestViewModel : ViewModelBase
     public static void ShowDailyFortune()
     {
         PageToolsTest.ShowDailyFortune();
+    }
+
+    [RelayCommand]
+    public static void OpenCaveSubmission()
+    {
+        try
+        {
+            Basics.OpenPath("https://jinshuju.net/f/esXHQF");
+        }
+        catch (Exception ex)
+        {
+            LogWrapper.Error(ex, "Tools", "打开回声洞投稿页面失败");
+            HintService.Show(Hints.Error(Lang.Text("Tools.Test.Error.OperationFailed")));
+        }
+    }
+
+    [RelayCommand]
+    public async Task OptimizeMemoryAsync()
+    {
+        if (_memoryOptimizing)
+        {
+            HintService.Show(Hints.Info(Lang.Text("Tools.Test.Memory.AlreadyRunning")));
+            return;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            HintService.Show(Hints.Error(Lang.Text("Tools.Test.Memory.Failed")));
+            return;
+        }
+
+        _memoryOptimizing = true;
+        try
+        {
+            HintService.Show(Hints.Info(Lang.Text("Tools.Test.Memory.Running")));
+            var freedBytes = await MemoryOptimizeCommand.RunAsync();
+            if (freedBytes < 0)
+            {
+                LogWrapper.Warn("Tools", "提权内存优化进程执行失败");
+                HintService.Show(Hints.Error(Lang.Text("Tools.Test.Memory.Failed")));
+                return;
+            }
+
+            var remainingBytes = (long)KernelInterop.GetAvailablePhysicalMemoryBytes();
+            var remaining = ByteStream.GetReadableLength(remainingBytes);
+            if (freedBytes > 0)
+            {
+                var freed = ByteStream.GetReadableLength(
+                    (long)Math.Round(freedBytes * 0.8d));
+                HintService.Show(
+                    Hints.Success(Lang.Text("Tools.Test.Memory.Success", freed, remaining)));
+            }
+            else
+            {
+                HintService.Show(
+                    Hints.Info(Lang.Text("Tools.Test.Memory.AlreadyBest", remaining)));
+            }
+        }
+        catch (Exception ex)
+        {
+            LogWrapper.Warn(ex, "Tools", "内存优化失败");
+            var message = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 1223 }
+                or UnauthorizedAccessException
+                ? "Tools.Test.Memory.AdminRequired"
+                : "Tools.Test.Memory.Failed";
+            HintService.Show(Hints.Error(Lang.Text(message)));
+        }
+        finally
+        {
+            _memoryOptimizing = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task DontClickAsync()
+    {
+        if (_dontClickBusy || !DontClickVisible)
+            return;
+
+        _dontClickBusy = true;
+        try
+        {
+            var effects = BuildDontClickEffects();
+            var generation = DontClickEffects.Generation;
+            var result = await Dialog.ShowAsync(
+                new TextDialogRequest
+                {
+                    Title = Lang.Text("Tools.Test.DontClick.Warning.Title"),
+                    Content = Lang.Text(
+                        effects.Contains(1)
+                            ? "Tools.Test.DontClick.Warning.Epilepsy"
+                            : "Tools.Test.DontClick.Warning.Content"),
+                    Buttons = DialogButtons.OkCancel,
+                    IsWarn = true
+                });
+            if (result.Button != 1)
+                return;
+            if (generation != DontClickEffects.Generation)
+                return;
+            if (UiInteraction.MainWindow is not MainWindow window)
+                return;
+            if (DontClickEffects.Run(window, effects, generation))
+                DontClickVisible = false;
+        }
+        catch (Exception ex)
+        {
+            LogWrapper.Error(ex, "Tools", "执行“千万别点”效果失败");
+            HintService.Show(Hints.Error(Lang.Text("Tools.Test.Error.OperationFailed")));
+        }
+        finally
+        {
+            _dontClickBusy = false;
+        }
+    }
+
+    private static List<int> BuildDontClickEffects()
+    {
+        if (DateTime.Now.Month == 4 && DateTime.Now.Day == 1)
+            return [7];
+
+        var effects = new List<int>
+        {
+            Random.Shared.Next(0, 8)
+        };
+        if (Random.Shared.Next(0, 2) == 1)
+            effects.Add(Random.Shared.Next(1, 7));
+        return effects;
     }
 
     [RelayCommand]

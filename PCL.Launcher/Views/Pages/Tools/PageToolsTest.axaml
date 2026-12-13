@@ -21,11 +21,25 @@
                                  IsEnabled="{Binding CleanEnabled}"
                                  Text="{loc:Loc Tools.Test.Clean.Title}"
                                  ToolTip.Tip="{loc:Loc Tools.Test.Clean.ToolTip}" />
+                    <ui:MyButton x:Name="BtnMemory"
+                                 MinWidth="120"
+                                 Margin="0,0,15,15"
+                                 Command="{Binding OptimizeMemoryCommand}"
+                                 IsVisible="{Binding MemoryOptimizeVisible}"
+                                 Text="{loc:Loc Tools.Test.Memory.Title}"
+                                 ToolTip.Tip="{loc:Loc Tools.Test.Memory.ToolTip}" />
                     <ui:MyButton x:Name="BtnLuck"
                                  MinWidth="100"
                                  Margin="0,0,15,15"
                                  Command="{Binding ShowDailyFortuneCommand}"
                                  Text="{loc:Loc Tools.Test.Luck.Title}" />
+                    <ui:MyButton x:Name="BtnDontClick"
+                                 MinWidth="120"
+                                 Margin="0,0,15,15"
+                                 ColorType="Red"
+                                 Command="{Binding DontClickCommand}"
+                                 IsVisible="{Binding DontClickVisible}"
+                                 Text="{loc:Loc Tools.Test.DontClick.Title}" />
                     <ui:MyButton x:Name="BtnCrash"
                                  MinWidth="100"
                                  Margin="0,0,15,15"
@@ -48,6 +62,39 @@
                                  IsEnabled="{Binding LaunchCountEnabled}"
                                  Text="{loc:Loc Tools.Test.LaunchCount.Title}" />
                 </WrapPanel>
+            </ui:MyCard>
+
+            <ui:MyCard x:Name="CardCave"
+                       Margin="0,0,0,15"
+                       Title="{loc:Loc Tools.Test.Cave.Title}">
+                <Grid>
+                    <Border x:Name="CaveClickArea"
+                            Margin="25,39,70,16"
+                            Background="Transparent"
+                            Cursor="Hand"
+                            PointerReleased="CaveClickArea_OnPointerReleased">
+                        <Grid>
+                            <TextBlock x:Name="LabCavePlaceholder"
+                                       FontSize="13.5"
+                                       IsHitTestVisible="False"
+                                       Opacity="0"
+                                       Text="{loc:Loc Tools.Test.Cave.Initial}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock x:Name="LabCave"
+                                       FontSize="13.5"
+                                       Foreground="{DynamicResource ColorBrush1}"
+                                       Text="{loc:Loc Tools.Test.Cave.Initial}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+                    <ui:MyTextButton x:Name="BtnCaveSubmit"
+                                     Margin="10,7"
+                                     Padding="5"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Top"
+                                     Command="{Binding OpenCaveSubmissionCommand}"
+                                     Text="{loc:Loc Tools.Test.Cave.Submit}" />
+                </Grid>
             </ui:MyCard>
 
             <ui:MyCard Margin="0,0,0,15"

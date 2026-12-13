@@ -16,6 +16,7 @@ public static partial class GameLaunch
     public const string LaunchStageCompleteFilesId = "Launch:CompleteFiles";
     public const string LaunchStageGetArgumentsId = "Launch:GetArguments";
     public const string LaunchStageExtractNativesId = "Launch:ExtractNatives";
+    public const string LaunchStageMemoryOptimizeId = "Launch:MemoryOptimize";
     public const string LaunchStagePreLaunchId = "Launch:PreLaunch";
     public const string LaunchStageCustomCommandId = "Launch:CustomCommand";
     public const string LaunchStageStartProcessId = "Launch:StartProcess";
@@ -432,8 +433,8 @@ public static partial class GameLaunch
 
     private static List<Loading.LoaderBase> _CreateProcessLoaders()
     {
-        return
-        [
+        var loaders = new List<Loading.LoaderBase>
+        {
             new Loading.LoaderTask<List<Libraries.McLibToken>, int>(
                 Lang.Text("Minecraft.Launch.Stage.ExtractNatives"),
                 McLaunchNatives)
@@ -441,7 +442,21 @@ public static partial class GameLaunch
                 ProgressWeight = 2d,
                 Identifier = LaunchStageExtractNativesId,
                 DisplayNameFactory = () => Lang.Text("Minecraft.Launch.Stage.ExtractNatives")
-            },
+            }
+        };
+
+        if (Config.Launch.ArgumentRam)
+            loaders.Add(
+                new Loading.LoaderTask<int, int>(
+                    Lang.Text("Minecraft.Launch.Stage.MemoryOptimize"),
+                    _ => McLaunchMemoryOptimize())
+                {
+                    ProgressWeight = 30d,
+                    Identifier = LaunchStageMemoryOptimizeId,
+                    DisplayNameFactory = () => Lang.Text("Minecraft.Launch.Stage.MemoryOptimize")
+                });
+
+        loaders.AddRange([
             new Loading.LoaderTask<int, int>(
                 Lang.Text("Minecraft.Launch.Stage.PreLaunch"),
                 _ => McLaunchPrerun())
@@ -482,7 +497,33 @@ public static partial class GameLaunch
                 Identifier = LaunchStageEndId,
                 DisplayNameFactory = () => Lang.Text("Minecraft.Launch.Stage.End")
             }
-        ];
+        ]);
+        return loaders;
+    }
+
+    /// <summary>在启动游戏前尝试优化物理内存；失败不会中断启动流程。</summary>
+    private static void McLaunchMemoryOptimize()
+    {
+        McLaunchLog("内存优化开始");
+        try
+        {
+            var freedBytes = MemoryOptimizeCommand.RunAsync().GetAwaiter().GetResult();
+            if (freedBytes < 0)
+            {
+                McLaunchLog("内存优化失败：提权进程返回错误");
+                return;
+            }
+
+            McLaunchLog(
+                freedBytes > 0
+                    ? $"内存优化完成，释放了 {freedBytes / 1024d / 1024d:N1} MiB 内存"
+                    : "内存优化完成，内存已处于最佳状态");
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log(ex, "启动前内存优化失败", LauncherLogLevel.Developer);
+            McLaunchLog($"内存优化失败：{ex.Message}");
+        }
     }
 
     private static void _WaitForLaunchLoader(Loading.LoaderCombo<object> launchLoader)

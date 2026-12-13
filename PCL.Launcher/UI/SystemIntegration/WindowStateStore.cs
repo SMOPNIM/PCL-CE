@@ -16,6 +16,7 @@ public sealed class WindowStateStore
     private bool _normalizing;
     private bool _restoring;
     private bool _saveEnabled;
+    private bool _saveSuspended;
 
     public WindowStateStore(Window window)
     {
@@ -88,13 +89,29 @@ public sealed class WindowStateStore
 
     private void ScheduleSave()
     {
-        if (_restoring || !_saveEnabled) return;
+        if (_restoring || !_saveEnabled || _saveSuspended) return;
         _saveTimer.Stop();
         _saveTimer.Start();
     }
 
+    /// <summary>暂停保存窗口尺寸，用于“千万别点”等会临时改变窗口几何形状的场景。</summary>
+    public void SuspendSaving()
+    {
+        _saveSuspended = true;
+        _saveTimer.Stop();
+    }
+
+    /// <summary>恢复窗口尺寸保存。调用方应先还原窗口几何形状。</summary>
+    public void ResumeSaving()
+    {
+        if (!_saveSuspended) return;
+        _saveSuspended = false;
+        ScheduleSave();
+    }
+
     public void Save(bool force = false)
     {
+        if (_saveSuspended) return;
         if (_restoring || (!_saveEnabled && !force)) return;
         if (_window.WindowState != WindowState.Normal) return;
 
