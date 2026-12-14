@@ -4,7 +4,8 @@
              x:Class="PCL.Views.Pages.Download.InstallLoaderCard"
              x:Name="Root"
              x:CompileBindings="True"
-             HorizontalContentAlignment="Stretch">
+             HorizontalContentAlignment="Stretch"
+             ClipToBounds="False">
     <ui:MyCard x:Name="CardRoot"
                Title="{Binding Title, ElementName=Root}"
                Height="40"

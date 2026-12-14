@@ -70,10 +70,11 @@ public class MyCard : Grid
     {
         MainChrome = new CardShadow
         {
+            // 阴影向外扩散 ShadowRadius 像素，负 Margin 让它画在卡片四周而不是卡片自身范围内
+            Margin = new Thickness(-3d, -3d, -3d, -4d),
+            ShadowRadius = 3d,
             CornerRadius = new CornerRadius(5d),
-            ShadowBlur = 3d,
-            Opacity = DropShadowIdleOpacity,
-            IsHitTestVisible = false
+            Opacity = DropShadowIdleOpacity
         };
         ContainerTheme.BindDynamic(MainChrome, CardShadow.ColorProperty, "ColorObject1");
         Children.Insert(0, MainChrome);
@@ -85,6 +86,17 @@ public class MyCard : Grid
         Children.Insert(1, _mainBorder);
         _mainGrid = new Grid();
         Children.Add(_mainGrid);
+
+        // 高度动画期间动态加入的内容也要立即参与裁剪，避免它画到收缩中的卡片外面。
+        Children.CollectionChanged += (_, _) =>
+        {
+            if (_isHeightAnimating)
+                ApplyLayoutClip();
+        };
+
+        // CornerRadius 取默认值 5 时不会触发属性变更回调，这里显式同步一次，
+        // 保证阴影孔与背景层从一开始就使用相同的圆角。
+        _ApplyCornerRadius(CornerRadius);
 
         Loaded += (_, _) => Init();
         SizeChanged += _OnSizeChanged;
@@ -256,6 +268,7 @@ public class MyCard : Grid
 
     private bool _isHeightAnimating;
     private double _actualUsedHeight; // 回滚实际高度（例如 NaN）
+    private readonly List<Control> _layoutClipChildren = [];
 
     private void _OnSizeChanged(object? sender, SizeChangedEventArgs e)
     {
@@ -363,10 +376,26 @@ public class MyCard : Grid
 
     private void ApplyLayoutClip()
     {
-        // 只在高度动画期间裁。折叠静止时内容已隐藏，阴影仍要画出卡片外。
-        var clip = _isHeightAnimating && !double.IsNaN(Height);
-        if (ClipToBounds != clip)
-            ClipToBounds = clip;
+        // 高度动画期间只裁用户内容，MainChrome 是向外扩散的阴影层，
+        // 如果裁在 MyCard 自身边界上，展开/收缩时阴影会整个消失。
+        if (_isHeightAnimating && !double.IsNaN(Height))
+        {
+            // 索引 0~2 依次是阴影、背景层和标题层，之前的内容才是用户内容。
+            for (var i = 3; i < Children.Count; i++)
+            {
+                var child = Children[i];
+                if (child.ClipToBounds)
+                    continue;
+                child.ClipToBounds = true;
+                _layoutClipChildren.Add(child);
+            }
+
+            return;
+        }
+
+        foreach (var child in _layoutClipChildren)
+            child.ClipToBounds = false;
+        _layoutClipChildren.Clear();
     }
 
     private double MeasureExpandedHeight()

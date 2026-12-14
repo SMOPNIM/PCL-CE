@@ -22,6 +22,9 @@ public class MinecraftInstallLoaderCardsView : UserControl
 
     public MinecraftInstallLoaderCardsView()
     {
+        // UserControl 默认裁剪到自身边界，卡片向外扩散的阴影需要透出到页面留白中。
+        ClipToBounds = false;
+
         var panel = new StackPanel();
         foreach (var titleKey in TitleKeys)
         {

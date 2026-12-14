@@ -3,7 +3,9 @@
              xmlns:ui="using:PCL.UI.Controls"
              xmlns:loc="using:PCL.Core.UI"
              x:Class="PCL.UI.Controls.Minecraft.MinecraftVersionListView"
-             x:CompileBindings="True">
+             x:CompileBindings="True"
+             ClipToBounds="False">
+    <!-- TemplatedControl 默认 ClipToBounds=True，会裁掉卡片向外扩散的阴影 -->
     <StackPanel>
         <StackPanel x:Name="PanStatus"
                     Margin="0,0,0,10"
