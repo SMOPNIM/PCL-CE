@@ -73,19 +73,11 @@
                             Background="Transparent"
                             Cursor="Hand"
                             PointerReleased="CaveClickArea_OnPointerReleased">
-                        <Grid>
-                            <TextBlock x:Name="LabCavePlaceholder"
-                                       FontSize="13.5"
-                                       IsHitTestVisible="False"
-                                       Opacity="0"
-                                       Text="{loc:Loc Tools.Test.Cave.Initial}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock x:Name="LabCave"
-                                       FontSize="13.5"
-                                       Foreground="{DynamicResource ColorBrush1}"
-                                       Text="{loc:Loc Tools.Test.Cave.Initial}"
-                                       TextWrapping="Wrap" />
-                        </Grid>
+                        <TextBlock x:Name="LabCave"
+                                   FontSize="13.5"
+                                   Foreground="{DynamicResource ColorBrush1}"
+                                   Text="{loc:Loc Tools.Test.Cave.Initial}"
+                                   TextWrapping="Wrap" />
                     </Border>
                     <ui:MyTextButton x:Name="BtnCaveSubmit"
                                      Margin="10,7"

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -29,6 +30,9 @@ namespace PCL.Views.Pages.Tools;
 /// </summary>
 public partial class PageToolsTest : MyPageRight
 {
+    private const string CaveHeightAnimationKey = "Echo Cave Height";
+    private const int CaveHeightShrinkTime = 200;
+
     private bool _caveAnimating;
 
     public PageToolsTest()
@@ -110,18 +114,50 @@ public partial class PageToolsTest : MyPageRight
             return;
 
         _caveAnimating = true;
+        // 回声洞自己控制高度过渡；MyCard 的内容高度动画会接管 MinHeight 的逐帧变化，
+        // 并在动画结束时把高度直接跳回自动值，造成两行到一行的突然跳变。
+        CardCave.UseAnimation = false;
         try
         {
             var newText = EchoCaveData.GetRandomCave();
-            // 先让占位文本撑满新留言的高度，逐字显示时卡片就不会反复收缩、抖动。
-            // 闪烁阶段仍显示原留言，闪烁结束后再切换成新留言。
-            LabCavePlaceholder.Text = newText;
+            // 不要提前把完整留言写进 TextBlock：那会先把卡片撑到最终行数，
+            // 逐字显示时高度就不再变化，等于提前暴露留言有多长。
+            // 闪烁阶段继续显示旧留言，结束后清空再从零逐字显示。
+            var preservedHeight = CaveClickArea.Bounds.Height;
             LabCave.Opacity = 1d;
             await FlickerCaveAsync();
             await Task.Delay(145);
 
+            // 清空文本时保留旧留言的高度，避免卡片瞬间缩成一行。
+            // 随后在逐字输出期间把保底高度平滑收回；新留言换行时卡片仍会自然增高。
+            CaveClickArea.MinHeight = preservedHeight;
             LabCave.Text = string.Empty;
             LabCave.Opacity = 1d;
+
+            var shrinkDuration = TimeSpan.Zero;
+            var shrinkStartedAt = Stopwatch.GetTimestamp();
+            if (preservedHeight > 0d)
+            {
+                shrinkDuration =
+                    AnimationService.ScaleDuration(TimeSpan.FromMilliseconds(CaveHeightShrinkTime));
+                if (shrinkDuration > TimeSpan.Zero)
+                {
+                    AnimationService.CancelAnimationByName(CaveHeightAnimationKey);
+                    AnimationService.Run(
+                        new DoubleAnimation(
+                            delta => CaveClickArea.MinHeight =
+                                Math.Max(0d, CaveClickArea.MinHeight + delta),
+                            -CaveClickArea.MinHeight,
+                            CaveHeightShrinkTime,
+                            ease: new FluentEaseOut()),
+                        CaveHeightAnimationKey);
+                }
+                else
+                {
+                    CaveClickArea.MinHeight = 0d;
+                }
+            }
+
             var elements = StringInfo.GetTextElementEnumerator(newText);
             var shown = new StringBuilder();
             while (elements.MoveNext())
@@ -132,11 +168,20 @@ public partial class PageToolsTest : MyPageRight
             }
 
             LabCave.Text = newText;
-            LabCavePlaceholder.Text = newText;
             LabCave.Opacity = 1d;
+
+            if (shrinkDuration > TimeSpan.Zero)
+            {
+                var remaining = shrinkDuration - Stopwatch.GetElapsedTime(shrinkStartedAt);
+                if (remaining > TimeSpan.Zero)
+                    await Task.Delay(remaining);
+            }
         }
         finally
         {
+            CaveClickArea.MinHeight = 0d;
+            AnimationService.CancelAnimationByName(CaveHeightAnimationKey);
+            CardCave.UseAnimation = true;
             _caveAnimating = false;
         }
     }
